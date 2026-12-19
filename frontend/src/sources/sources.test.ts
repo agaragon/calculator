@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Expression } from '../expression/Expression'
+import { Selection } from '../expression/Selection'
 import { cutCommand, diffCommands, pasteCommand } from './clipboard'
 import type { Command } from './commands'
+import { recallCommands } from './history'
 import { keyboardCommand } from './keyboard'
 import { KEYPAD } from './keypad'
 
@@ -84,5 +86,21 @@ describe('keypad source', () => {
 
   it('gives every key a unique accessible name', () => {
     expect(new Set(all.map((k) => k.name)).size).toBe(all.length)
+  })
+})
+
+describe('history source', () => {
+  it('replaces the whole expression with the previous one', () => {
+    const current = new Expression('362×2', new Selection(1, 2))
+    const commands = recallCommands(current, '4200÷12+√144')
+
+    expect(commands).toEqual([
+      { type: 'select', start: 0, end: 5 },
+      { type: 'remove', direction: 'backward' },
+      { type: 'insert', text: '4200÷12+√144' },
+    ])
+
+    const recalled = current.select(0, 5).remove('backward').insert('4200÷12+√144')
+    expect(recalled.text).toBe('4200÷12+√144')
   })
 })

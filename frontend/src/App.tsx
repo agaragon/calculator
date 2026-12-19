@@ -5,6 +5,7 @@ import { Display } from './components/Display'
 import { Header } from './components/Header'
 import { Keypad } from './components/Keypad'
 import type { Command } from './sources/commands'
+import { recallCommands } from './sources/history'
 
 const defaultClient = createExpressionClient()
 
@@ -14,7 +15,7 @@ interface AppProps {
 }
 
 export default function App({ evaluate = defaultClient }: AppProps) {
-  const { expression, result, error, loading, apply } = useCalculator(evaluate)
+  const { expression, previous, error, loading, apply } = useCalculator(evaluate)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const onKeypad = (command: Command) => {
@@ -22,10 +23,19 @@ export default function App({ evaluate = defaultClient }: AppProps) {
     inputRef.current?.focus()
   }
 
+  const onRecall = (text: string) => recallCommands(expression, text).forEach(onKeypad)
+
   return (
     <main className="calculator" aria-busy={loading}>
       <Header />
-      <Display expression={expression} result={result} error={error} onCommand={apply} inputRef={inputRef} />
+      <Display
+        expression={expression}
+        previous={previous}
+        error={error}
+        onCommand={apply}
+        onRecall={onRecall}
+        inputRef={inputRef}
+      />
       <Keypad onCommand={onKeypad} disabled={loading} />
     </main>
   )

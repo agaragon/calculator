@@ -18,30 +18,53 @@ describe('calculatorReducer', () => {
     expect(state.expression.text).toBe('12×43')
   })
 
-  it('clears the expression, result and error', () => {
-    const state = apply(insert('1+1'), { type: 'evaluateSucceeded', result: 2 }, { type: 'clear' })
-    expect(state).toEqual({ ...initialState, expression: new Expression() })
+  it('clears the expression and the error, keeping the previous expression', () => {
+    const state = apply(
+      insert('1+1'),
+      { type: 'evaluateSucceeded', result: 2 },
+      { type: 'evaluateFailed', error: { message: 'boom' } },
+      { type: 'clear' },
+    )
+    expect(state).toEqual({ ...initialState, previous: '1+1', expression: new Expression() })
   })
 
-  it('stores the result and keeps the expression', () => {
+  it('replaces the expression with the result and keeps the evaluated one as previous', () => {
     const state = apply(insert('1+1'), { type: 'evaluateStarted' }, { type: 'evaluateSucceeded', result: 2 })
-    expect(state).toMatchObject({ result: 2, loading: false, error: null })
-    expect(state.expression.text).toBe('1+1')
+    expect(state).toMatchObject({ previous: '1+1', loading: false, error: null })
+    expect(state.expression.text).toBe('2')
+    expect(state.expression.selection).toEqual(Selection.caret(1))
   })
 
-  it('changing the text discards the result and the error', () => {
-    const evaluated = apply(insert('1+1'), { type: 'evaluateSucceeded', result: 2 })
-    expect(calculatorReducer(evaluated, insert('0')).result).toBeNull()
+  it('writes negative and fractional results as editable expression text', () => {
+    expect(apply(insert('1-3'), { type: 'evaluateSucceeded', result: -2 }).expression.text).toBe('−2')
+    expect(apply(insert('.1+.2'), { type: 'evaluateSucceeded', result: 0.1 + 0.2 }).expression.text).toBe('0.3')
+  })
 
+  it('keeps editing from the result', () => {
+    const state = apply(insert('1+1'), { type: 'evaluateSucceeded', result: 2 }, insert('×5'))
+    expect(state.expression.text).toBe('2×5')
+    expect(state.previous).toBe('1+1')
+  })
+
+  it('changing the text discards the error', () => {
     const failed = apply(insert('1÷0'), { type: 'evaluateFailed', error: { message: 'cannot divide by zero' } })
     expect(calculatorReducer(failed, { type: 'remove', direction: 'backward' }).error).toBeNull()
   })
 
-  it('moving the caret keeps the result', () => {
-    const evaluated = apply(insert('1+1'), { type: 'evaluateSucceeded', result: 2 })
-    const moved = calculatorReducer(evaluated, { type: 'select', start: 0, end: 0 })
-    expect(moved.result).toBe(2)
+  it('moving the caret keeps the error', () => {
+    const failed = apply(insert('1÷0'), { type: 'evaluateFailed', error: { message: 'cannot divide by zero' } })
+    const moved = calculatorReducer(failed, { type: 'select', start: 0, end: 0 })
+    expect(moved.error).not.toBeNull()
     expect(moved.expression.selection).toEqual(Selection.caret(0))
+  })
+
+  it('keeps the expression and the previous one when evaluation fails', () => {
+    const state = apply(insert('1+1'), { type: 'evaluateSucceeded', result: 2 }, insert('÷0'), {
+      type: 'evaluateFailed',
+      error: { message: 'cannot divide by zero', position: 1 },
+    })
+    expect(state.expression.text).toBe('2÷0')
+    expect(state.previous).toBe('1+1')
   })
 
   it('returns the same state for edits that change nothing', () => {
@@ -55,7 +78,7 @@ describe('calculatorReducer', () => {
       type: 'evaluateFailed',
       error: { message: 'unexpected "×"', position: 4 },
     })
-    expect(state).toMatchObject({ loading: false, result: null, error: { position: 4 } })
+    expect(state).toMatchObject({ loading: false, error: { position: 4 } })
     expect(state.expression.selection).toEqual(Selection.caret(4))
   })
 

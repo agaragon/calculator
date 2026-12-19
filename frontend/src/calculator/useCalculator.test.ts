@@ -25,7 +25,8 @@ describe('useCalculator', () => {
     await apply({ type: 'evaluate' })
 
     expect(evaluate).toHaveBeenCalledExactlyOnceWith('4200÷12+√144')
-    expect(hook.result.current.result).toBe(362)
+    expect(hook.result.current.expression.text).toBe('362')
+    expect(hook.result.current.previous).toBe('4200÷12+√144')
   })
 
   it('reports API errors with their position', async () => {
@@ -63,6 +64,7 @@ describe('useCalculator', () => {
     expect(hook.result.current.loading).toBe(true)
 
     await act(async () => resolve(2))
-    expect(hook.result.current).toMatchObject({ loading: false, result: 2 })
+    expect(hook.result.current).toMatchObject({ loading: false, previous: '1+1' })
+    expect(hook.result.current.expression.text).toBe('2')
   })
 })

@@ -68,7 +68,7 @@ Current coverage:
 | Backend | `internal/expression` (lexer, parser, evaluation) | 100% |
 | Backend | `internal/api` | 97.1% |
 | Backend | `cmd/server` (wiring only, untested) | 0% |
-| Frontend | all of `src/` except `main.tsx` | 97.7% (91 tests) |
+| Frontend | all of `src/` except `main.tsx` | 97.6% (94 tests) |
 
 ## API
 
@@ -166,6 +166,7 @@ classDiagram
         class Keypad
         class Keyboard
         class Clipboard
+        class History
         class FrontendExpression["Expression"]
         class Selection
         class ExpressionClient
@@ -187,6 +188,7 @@ classDiagram
     Source <|.. Keypad
     Source <|.. Keyboard
     Source <|.. Clipboard
+    Source <|.. History
     Source ..> FrontendExpression : insert / remove / select
 
     FrontendExpression : -text string
@@ -261,10 +263,14 @@ classDiagram
   - **Clipboard:** paste becomes an insert, and cut copies the selection and removes it. Browser
     edits that arrive without those events, such as undo or autocorrect, are turned into the same
     commands by diffing the text.
+  - **History:** clicking the previous expression replaces the current one with it, as a `select`
+    of everything, a `remove` and an `insert`.
 - **Only `evaluate` reaches the backend.** [`useCalculator`](frontend/src/calculator/useCalculator.ts)
   sends edit commands to a pure reducer, [`state.ts`](frontend/src/calculator/state.ts). Only `=` and
   Enter call the API client.
-  - Changing the text clears the last result and error. Moving the caret keeps them.
+  - A successful evaluation replaces the expression with its result, so the user keeps working from
+    it. The evaluated expression moves to the line above.
+  - Changing the text clears the error. Moving the caret keeps it.
   - An error with a position moves the caret to it.
 - **The whole expression is in focus.** [`ExpressionInput`](frontend/src/components/ExpressionInput.tsx)
   is one `<input>` whose value and caret follow the model.
@@ -281,11 +287,12 @@ classDiagram
   no + key either, so the operator column is `÷ × − + =`.
 - **Percentage** is `x ÷ 100` wherever it appears, so `200 + 10%` is `200.1`, not `220`.
 - **No implicit multiplication.** `2(3)` and `2√9` are errors, so input stays unambiguous.
-- **The expression stays after =**, muted, with the result below it. It stays editable, so the user
-  can fix it and press = again.
-- **The expression text has no thousands separators**, so the caret maps one-to-one onto characters.
-  Only the result is formatted (`4,200`), rounded to 10 decimal places, and shown in exponential
-  notation when very large or small.
+- **After =, the result becomes the expression**, so typing `× 2` continues from it. The evaluated
+  expression shows above it, smaller and on a lighter chip; clicking it brings it back to edit and
+  evaluate again. Only the last expression is kept. A failed evaluation leaves both unchanged.
+- **The expression text has no thousands separators or exponential notation**, so the caret maps
+  one-to-one onto characters and a result can always be parsed again. Results are rounded to 15
+  significant digits, which drops floating-point noise (`0.1 + 0.2` gives `0.3`).
 - **Logo.** The header uses a text wordmark and a CSS gradient shape, not an official logo file.
 
 ## Not included yet

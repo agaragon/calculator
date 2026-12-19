@@ -94,3 +94,26 @@ Follow-up questions Claude asked, and my answers:
 - *Should the keypad get ( and ) keys?* Yes, in place of ±.
 
 I then approved the implementation plan.
+
+## 8. A bug report
+
+> I found a bug while testing th calculator. I calculated an expression, then I erased it, and then I
+> just started pressing buttons around. After pressing a few buttons, the old, erased expression,
+> appeared again on the screen. Any idea what might be causing this?
+
+Claude couldn't reproduce it and named a suspect (the input accepting text the browser restores by
+itself, such as undo). I decided to leave it until I can reproduce it again.
+
+## 9. Continue from the result
+
+> Leat's leave it for this now. If I am able to reproduce the issue again, I will let you know. One
+> more thing:
+>
+> I enter an expression, and then it is evluated, but I can only keep modifying the old expression.
+> However, the user will probably want to keep working from the previous result, instead of
+> modifying the old expression. Change the current user experience so that the user, by default,
+> modifies the result from the last expression, and not the old expression. The old expression will
+> be shown above the current expression, on a smaller size, and maybe a background color slightly
+> different, so that the user knows it is clickable. When the old expression is clicked, in should
+> fully replace the old expression (this could be done calling the remove and insert methods of the
+> expression in a sequence).

@@ -36,8 +36,26 @@ describe('App', () => {
     await key('Equals')
 
     expect(evaluate).toHaveBeenCalledExactlyOnceWith('4200÷12+√144')
-    expect(screen.getByTestId('result')).toHaveTextContent('362')
-    expect(input).toHaveValue('4200÷12+√144')
+    expect(input).toHaveValue('362')
+    expect(screen.getByRole('button', { name: '4200÷12+√144' })).toBeInTheDocument()
+  })
+
+  it('keeps working from the result, and recalls the previous expression on click', async () => {
+    const evaluate = vi.fn<EvaluateFn>().mockResolvedValueOnce(362).mockResolvedValueOnce(724)
+    const { user, input, key } = setup(evaluate)
+
+    await user.type(input, '4200/12+√144{Enter}')
+    await user.type(input, '*2{Enter}')
+
+    expect(evaluate).toHaveBeenLastCalledWith('362×2')
+    expect(input).toHaveValue('724')
+
+    await user.click(screen.getByRole('button', { name: '362×2' }))
+    expect(input).toHaveValue('362×2')
+    expect(input).toHaveFocus()
+
+    await key('Equals')
+    expect(evaluate).toHaveBeenLastCalledWith('362×2')
   })
 
   it('accepts typing, with ASCII operators converted, and evaluates on Enter', async () => {
@@ -48,7 +66,7 @@ describe('App', () => {
 
     await user.keyboard('{Enter}')
     expect(evaluate).toHaveBeenCalledExactlyOnceWith('(2+3)×4')
-    expect(screen.getByTestId('result')).toHaveTextContent('20')
+    expect(input).toHaveValue('20')
   })
 
   it('pastes at the caret', async () => {
@@ -107,7 +125,6 @@ describe('App', () => {
     await key('All clear')
 
     expect(input).toHaveValue('')
-    expect(screen.getByTestId('result')).toBeEmptyDOMElement()
   })
 
   it('cuts the selection to the clipboard', async () => {

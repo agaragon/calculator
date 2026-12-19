@@ -1,4 +1,5 @@
 import { Expression } from '../expression/Expression'
+import { resultText } from '../format'
 import type { Command } from '../sources/commands'
 
 export interface CalculatorError {
@@ -8,9 +9,10 @@ export interface CalculatorError {
 }
 
 export interface CalculatorState {
+  /** What the user is editing. After an evaluation, it holds the result. */
   expression: Expression
-  /** Value of the last evaluation; cleared when the expression changes. */
-  result: number | null
+  /** The last expression that evaluated successfully, shown above the current one. */
+  previous: string | null
   error: CalculatorError | null
   loading: boolean
 }
@@ -23,7 +25,7 @@ export type CalculatorAction =
 
 export const initialState: CalculatorState = {
   expression: new Expression(),
-  result: null,
+  previous: null,
   error: null,
   loading: false,
 }
@@ -49,12 +51,18 @@ export function calculatorReducer(state: CalculatorState, action: CalculatorActi
       return { ...state, loading: true, error: null }
 
     case 'evaluateSucceeded':
-      return { ...state, loading: false, result: action.result, error: null }
+      // The result becomes the expression, so the user keeps working from it.
+      return {
+        loading: false,
+        error: null,
+        previous: state.expression.text,
+        expression: new Expression().insert(resultText(action.result)),
+      }
 
     case 'evaluateFailed': {
       const { position } = action.error
       const expression = position === undefined ? state.expression : state.expression.select(position)
-      return { ...state, loading: false, result: null, error: action.error, expression }
+      return { ...state, loading: false, error: action.error, expression }
     }
 
     default: {
@@ -63,10 +71,10 @@ export function calculatorReducer(state: CalculatorState, action: CalculatorActi
       const expression = edit(state.expression, action)
       if (expression === state.expression) return state
       if (expression.text === state.expression.text) {
-        // Only the caret or selection moved: the result and error still apply.
+        // Only the caret or selection moved: the error still applies.
         return { ...state, expression }
       }
-      return { ...state, expression, result: null, error: null }
+      return { ...state, expression, error: null }
     }
   }
 }

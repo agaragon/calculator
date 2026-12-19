@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { formatNumber } from './format'
+import { resultText } from './format'
 
-describe('formatNumber', () => {
+describe('resultText', () => {
   it.each([
-    [4200, '4,200'],
     [362, '362'],
-    [-1234.5, '-1,234.5'],
+    [4200, '4200'],
+    [-1234.5, '-1234.5'],
     [0.1 + 0.2, '0.3'],
-    [0, '0'],
-    [1e21, '1e+21'],
-    [1.23456789e-12, '1.234568e-12'],
-  ])('formats %s as %s', (value, expected) => {
-    expect(formatNumber(value)).toBe(expected)
+    [1 / 3, '0.333333333333333'],
+    [-0, '0'],
+    [1e21, '1000000000000000000000'],
+    [1.5e-7, '0.00000015'],
+  ])('writes %s as %s', (value, expected) => {
+    expect(resultText(value)).toBe(expected)
   })
 })

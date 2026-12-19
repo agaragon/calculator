@@ -9,7 +9,6 @@ interface ExpressionInputProps {
   onCommand: (command: Command) => void
   inputRef: RefObject<HTMLInputElement | null>
   invalid: boolean
-  muted: boolean
 }
 
 /**
@@ -17,7 +16,7 @@ interface ExpressionInputProps {
  * selection, but every edit goes through the keyboard and clipboard sources
  * as commands, so the Expression model stays the single source of truth.
  */
-export function ExpressionInput({ expression, onCommand, inputRef, invalid, muted }: ExpressionInputProps) {
+export function ExpressionInput({ expression, onCommand, inputRef, invalid }: ExpressionInputProps) {
   // After each change, put the browser's caret where the model says it is.
   useLayoutEffect(() => {
     const input = inputRef.current
@@ -31,7 +30,7 @@ export function ExpressionInput({ expression, onCommand, inputRef, invalid, mute
   return (
     <input
       ref={inputRef}
-      className={`display__expression${muted ? ' display__expression--muted' : ''}`}
+      className="display__expression"
       value={expression.text}
       aria-label="Expression"
       aria-invalid={invalid}
