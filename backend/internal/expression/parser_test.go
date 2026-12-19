@@ -144,6 +144,8 @@ func TestEvaluateErrors(t *testing.T) {
 		{"negative overflow", "(0 - 10^300) × 10^300", CodeResultTooLarge, 13},
 		{"tower of powers", "8^8^8^8^8^8^8", CodeResultTooLarge, 9},
 		{"zero to a negative power", "0^-1", CodeDivisionByZero, 1},
+		{"zero to the zero", "0^0", CodeZeroToTheZero, 1},
+		{"zero to the zero from expressions", "(1 - 1) ^ (2 - 2)", CodeZeroToTheZero, 8},
 		{"fractional power of a negative", "(-8)^0.5", CodeUndefinedResult, 4},
 		{"overflowing product", "10^300 × 10^300", CodeResultTooLarge, 7},
 	}

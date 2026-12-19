@@ -114,7 +114,8 @@ reducer) is tested directly; `App.test.tsx` covers the flows through the UI.
 - One endpoint, `POST /evaluate`, with no version segment in the path.
 - No ± key: users type a minus sign. `( )` keys sit in the top row: `AC ( ) % √ ^`.
 - `%` is always `x ÷ 100` (`200 + 10%` is `200.1`). No implicit multiplication (`2(3)` is an error).
-- `0 ^ -n` is reported as `division_by_zero`.
+- `0 ^ -n` is reported as `division_by_zero`, and `0 ^ 0` is an error (`zero_to_the_zero`,
+  "zero raised to zero is unspecified"), not `1`.
 - The UI follows the user's phone mockup (dark screen, purple operator column). The header logo is
   a text wordmark and a CSS shape, not an official logo file.
 

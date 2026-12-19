@@ -41,6 +41,10 @@ var (
 	}}
 
 	Power = &BinaryOperator{Symbol: "^", Apply: func(a, b float64) (float64, *Error) {
+		if a == 0 && b == 0 {
+			// Go's math.Pow returns 1 here by convention, but 0 ^ 0 has no agreed value.
+			return 0, &Error{Code: CodeZeroToTheZero, Message: "zero raised to zero is unspecified"}
+		}
 		if a == 0 && b < 0 {
 			// 0 ^ -n is 1 ÷ 0 ^ n.
 			return 0, &Error{Code: CodeDivisionByZero, Message: "cannot divide by zero"}

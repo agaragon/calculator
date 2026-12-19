@@ -180,3 +180,13 @@ Asked how to show more, I answered:
 > calculations and forbidden calculations. Also, in the readme, make the limitations of the
 > calculator clear. For instance, we are not dealing with complex numbers, although this would be
 > mathematically allowed.
+
+## 17. Zero to the zero
+
+> This:
+>
+> * `0 ^ 0` is `1`, the usual convention for floating-point powers.
+>
+> I don't want this, this is not a valid calculation and should not return 1. The error should be:
+>
+> Zero raised to zero is unspecified

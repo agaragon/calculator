@@ -17,6 +17,7 @@ const (
 	// Evaluation errors.
 	CodeDivisionByZero  = "division_by_zero"
 	CodeNegativeSqrt    = "negative_sqrt"
+	CodeZeroToTheZero   = "zero_to_the_zero"
 	CodeResultTooLarge  = "result_too_large" // beyond the largest float64, about 1.8e308
 	CodeUndefinedResult = "undefined_result" // not a real number, e.g. (-8) ^ 0.5
 )
