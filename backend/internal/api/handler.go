@@ -1,4 +1,4 @@
-// Package api exposes the calculator over HTTP as a JSON REST endpoint.
+// Package api exposes expression evaluation over HTTP as a JSON REST endpoint.
 package api
 
 import (
@@ -8,25 +8,29 @@ import (
 	"log/slog"
 	"net/http"
 
-	"sezzle-calculator/backend/internal/calculator"
+	"sezzle-calculator/backend/internal/expression"
 )
 
-// maxBodyBytes caps request bodies; a valid request is a few dozen bytes.
+// maxBodyBytes caps request bodies; real expressions are far shorter.
 const maxBodyBytes = 4 << 10
 
-// Calculator is the behaviour the handler needs from the domain layer.
-type Calculator interface {
-	Calculate(operation string, operands []float64) (float64, error)
+// Evaluator is the behaviour the handler needs from the domain layer.
+type Evaluator interface {
+	Evaluate(expression string) (float64, error)
 }
 
-// CalculateRequest is the body of POST /calculate.
-type CalculateRequest struct {
-	Operation string    `json:"operation"`
-	Operands  []float64 `json:"operands"`
+// EvaluatorFunc adapts a function to the Evaluator interface.
+type EvaluatorFunc func(expression string) (float64, error)
+
+func (f EvaluatorFunc) Evaluate(expression string) (float64, error) { return f(expression) }
+
+// EvaluateRequest is the body of POST /evaluate.
+type EvaluateRequest struct {
+	Expression string `json:"expression"`
 }
 
-// CalculateResponse is the success body of POST /calculate.
-type CalculateResponse struct {
+// EvaluateResponse is the success body of POST /evaluate.
+type EvaluateResponse struct {
 	Result float64 `json:"result"`
 }
 
@@ -35,45 +39,51 @@ type ErrorResponse struct {
 	Error ErrorDetail `json:"error"`
 }
 
-// ErrorDetail carries a stable, machine-readable code and a human-readable message.
+// ErrorDetail carries a stable, machine-readable code, a human-readable
+// message and, for expression errors, the character index of the problem.
 type ErrorDetail struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+	Position *int   `json:"position,omitempty"`
 }
 
-// NewHandler returns the HTTP routes for the calculator API.
-func NewHandler(calc Calculator) http.Handler {
+// NewHandler returns the HTTP routes for the API.
+func NewHandler(evaluator Evaluator) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /calculate", calculateHandler(calc))
+	mux.HandleFunc("POST /evaluate", evaluateHandler(evaluator))
 	return mux
 }
 
-func calculateHandler(calc Calculator) http.HandlerFunc {
+func evaluateHandler(evaluator Evaluator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		req, err := decodeRequest(w, r)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+			writeError(w, http.StatusBadRequest, ErrorDetail{Code: "invalid_request", Message: err.Error()})
 			return
 		}
 
-		result, err := calc.Calculate(req.Operation, req.Operands)
+		result, err := evaluator.Evaluate(req.Expression)
 		if err != nil {
-			status, code := classify(err)
-			if status == http.StatusInternalServerError {
-				slog.Error("calculate failed", "operation", req.Operation, "err", err)
-				writeError(w, status, code, "internal server error")
+			var exprErr *expression.Error
+			if errors.As(err, &exprErr) {
+				writeError(w, http.StatusBadRequest, ErrorDetail{
+					Code:     exprErr.Code,
+					Message:  exprErr.Message,
+					Position: &exprErr.Position,
+				})
 				return
 			}
-			writeError(w, status, code, err.Error())
+			slog.Error("evaluate failed", "err", err)
+			writeError(w, http.StatusInternalServerError, ErrorDetail{Code: "internal_error", Message: "internal server error"})
 			return
 		}
 
-		writeJSON(w, http.StatusOK, CalculateResponse{Result: result})
+		writeJSON(w, http.StatusOK, EvaluateResponse{Result: result})
 	}
 }
 
-func decodeRequest(w http.ResponseWriter, r *http.Request) (CalculateRequest, error) {
-	var req CalculateRequest
+func decodeRequest(w http.ResponseWriter, r *http.Request) (EvaluateRequest, error) {
+	var req EvaluateRequest
 
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	dec.DisallowUnknownFields()
@@ -87,32 +97,11 @@ func decodeRequest(w http.ResponseWriter, r *http.Request) (CalculateRequest, er
 	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return req, errors.New("request body must contain a single JSON object")
 	}
-	if req.Operation == "" {
-		return req, errors.New(`"operation" is required`)
-	}
 	return req, nil
 }
 
-// classify maps domain errors to an HTTP status and an API error code.
-func classify(err error) (int, string) {
-	switch {
-	case errors.Is(err, calculator.ErrUnknownOperation):
-		return http.StatusBadRequest, "unknown_operation"
-	case errors.Is(err, calculator.ErrInvalidOperandCount):
-		return http.StatusBadRequest, "invalid_operand_count"
-	case errors.Is(err, calculator.ErrDivisionByZero):
-		return http.StatusBadRequest, "division_by_zero"
-	case errors.Is(err, calculator.ErrNegativeSqrt):
-		return http.StatusBadRequest, "negative_sqrt"
-	case errors.Is(err, calculator.ErrNonFiniteResult):
-		return http.StatusBadRequest, "non_finite_result"
-	default:
-		return http.StatusInternalServerError, "internal_error"
-	}
-}
-
-func writeError(w http.ResponseWriter, status int, code, message string) {
-	writeJSON(w, status, ErrorResponse{Error: ErrorDetail{Code: code, Message: message}})
+func writeError(w http.ResponseWriter, status int, detail ErrorDetail) {
+	writeJSON(w, status, ErrorResponse{Error: detail})
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

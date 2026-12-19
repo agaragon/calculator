@@ -1,4 +1,4 @@
-// Command server runs the calculator REST API.
+// Command server runs the expression evaluation REST API.
 package main
 
 import (
@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"sezzle-calculator/backend/internal/api"
-	"sezzle-calculator/backend/internal/calculator"
+	"sezzle-calculator/backend/internal/expression"
 )
 
 func main() {
@@ -23,7 +23,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           api.NewHandler(calculator.Default()),
+		Handler:           api.NewHandler(api.EvaluatorFunc(expression.Evaluate)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -34,7 +34,7 @@ func main() {
 	defer stop()
 
 	go func() {
-		slog.Info("calculator API listening", "addr", srv.Addr)
+		slog.Info("API listening", "addr", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server failed", "err", err)
 			os.Exit(1)

@@ -8,29 +8,30 @@ import (
 	"strings"
 	"testing"
 
-	"sezzle-calculator/backend/internal/calculator"
+	"sezzle-calculator/backend/internal/expression"
 )
+
+var realEvaluator = EvaluatorFunc(expression.Evaluate)
 
 func do(t *testing.T, h http.Handler, method, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(method, "/calculate", strings.NewReader(body))
+	req := httptest.NewRequest(method, "/evaluate", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
 }
 
-func TestCalculateSuccess(t *testing.T) {
-	h := NewHandler(calculator.Default())
+func TestEvaluateSuccess(t *testing.T) {
+	h := NewHandler(realEvaluator)
 
 	tests := []struct {
 		body string
 		want float64
 	}{
-		{`{"operation":"add","operands":[2,3]}`, 5},
-		{`{"operation":"divide","operands":[4200,12]}`, 350},
-		{`{"operation":"sqrt","operands":[144]}`, 12},
-		{`{"operation":"percentage","operands":[50]}`, 0.5},
+		{`{"expression":"4200 ÷ 12 + √144"}`, 362},
+		{`{"expression":"(2+3)*4"}`, 20},
+		{`{"expression":"50%"}`, 0.5},
 	}
 	for _, tt := range tests {
 		t.Run(tt.body, func(t *testing.T) {
@@ -42,7 +43,7 @@ func TestCalculateSuccess(t *testing.T) {
 			if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
 				t.Errorf("Content-Type = %q, want application/json", ct)
 			}
-			var resp CalculateResponse
+			var resp EvaluateResponse
 			if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
 				t.Fatalf("decode: %v", err)
 			}
@@ -53,27 +54,19 @@ func TestCalculateSuccess(t *testing.T) {
 	}
 }
 
-func TestCalculateErrors(t *testing.T) {
-	h := NewHandler(calculator.Default())
+func TestEvaluateExpressionErrors(t *testing.T) {
+	h := NewHandler(realEvaluator)
 
 	tests := []struct {
-		name string
-		body string
-		code string
+		name     string
+		body     string
+		code     string
+		position int
 	}{
-		{"division by zero", `{"operation":"divide","operands":[1,0]}`, "division_by_zero"},
-		{"negative sqrt", `{"operation":"sqrt","operands":[-4]}`, "negative_sqrt"},
-		{"overflow", `{"operation":"power","operands":[10,400]}`, "non_finite_result"},
-		{"unknown operation", `{"operation":"modulo","operands":[1,2]}`, "unknown_operation"},
-		{"wrong operand count", `{"operation":"add","operands":[1]}`, "invalid_operand_count"},
-		{"missing operands", `{"operation":"add"}`, "invalid_operand_count"},
-		{"missing operation", `{"operands":[1,2]}`, "invalid_request"},
-		{"malformed JSON", `{"operation":`, "invalid_request"},
-		{"empty body", ``, "invalid_request"},
-		{"non-numeric operand", `{"operation":"add","operands":["1",2]}`, "invalid_request"},
-		{"unknown field", `{"operation":"add","operands":[1,2],"extra":true}`, "invalid_request"},
-		{"trailing data", `{"operation":"add","operands":[1,2]}{}`, "invalid_request"},
-		{"body too large", `{"operation":"add","operands":[1,2],"pad":"` + strings.Repeat("x", maxBodyBytes) + `"}`, "invalid_request"},
+		{"division by zero", `{"expression":"1 ÷ 0"}`, "division_by_zero", 2},
+		{"two operators", `{"expression":"4 + × 2"}`, "unexpected_token", 4},
+		{"empty expression", `{"expression":""}`, "empty_expression", 0},
+		{"missing expression field", `{}`, "empty_expression", 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -87,7 +80,10 @@ func TestCalculateErrors(t *testing.T) {
 				t.Fatalf("decode: %v", err)
 			}
 			if resp.Error.Code != tt.code {
-				t.Errorf("code = %q, want %q (message: %q)", resp.Error.Code, tt.code, resp.Error.Message)
+				t.Errorf("code = %q, want %q", resp.Error.Code, tt.code)
+			}
+			if resp.Error.Position == nil || *resp.Error.Position != tt.position {
+				t.Errorf("position = %v, want %d", resp.Error.Position, tt.position)
 			}
 			if resp.Error.Message == "" {
 				t.Error("message is empty")
@@ -96,14 +92,44 @@ func TestCalculateErrors(t *testing.T) {
 	}
 }
 
-type failingCalculator struct{}
+func TestEvaluateRequestErrors(t *testing.T) {
+	h := NewHandler(realEvaluator)
 
-func (failingCalculator) Calculate(string, []float64) (float64, error) {
-	return 0, errors.New("boom")
+	tests := []struct {
+		name string
+		body string
+	}{
+		{"malformed JSON", `{"expression":`},
+		{"empty body", ``},
+		{"non-string expression", `{"expression":12}`},
+		{"unknown field", `{"expression":"1+1","extra":true}`},
+		{"trailing data", `{"expression":"1+1"}{}`},
+		{"body too large", `{"expression":"` + strings.Repeat("1", maxBodyBytes) + `"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := do(t, h, http.MethodPost, tt.body)
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body)
+			}
+			var raw map[string]map[string]any
+			if err := json.NewDecoder(rec.Body).Decode(&raw); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if raw["error"]["code"] != "invalid_request" {
+				t.Errorf("code = %v, want invalid_request", raw["error"]["code"])
+			}
+			if _, ok := raw["error"]["position"]; ok {
+				t.Error("request errors should not have a position")
+			}
+		})
+	}
 }
 
-func TestCalculateUnexpectedErrorIsHidden(t *testing.T) {
-	rec := do(t, NewHandler(failingCalculator{}), http.MethodPost, `{"operation":"add","operands":[1,2]}`)
+func TestEvaluateUnexpectedErrorIsHidden(t *testing.T) {
+	failing := EvaluatorFunc(func(string) (float64, error) { return 0, errors.New("boom") })
+	rec := do(t, NewHandler(failing), http.MethodPost, `{"expression":"1+1"}`)
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want 500", rec.Code)
@@ -117,8 +143,8 @@ func TestCalculateUnexpectedErrorIsHidden(t *testing.T) {
 	}
 }
 
-func TestCalculateRejectsOtherMethods(t *testing.T) {
-	rec := do(t, NewHandler(calculator.Default()), http.MethodGet, "")
+func TestEvaluateRejectsOtherMethods(t *testing.T) {
+	rec := do(t, NewHandler(realEvaluator), http.MethodGet, "")
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("status = %d, want 405", rec.Code)
 	}
