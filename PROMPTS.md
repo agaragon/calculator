@@ -163,3 +163,13 @@ I chose a public repository named `calculator`.
 
 > In the domain model you added diagrams, which is good, however they got quite hard to see
 > horizontally. Write it vertically, so that the user can view it better on github's visualization.
+
+## 15. A longer expression
+
+> I find the input I can give to the calculator quite short to be honest. Double its size, also
+> remembering to update how much the backend will accept, if needed.
+
+Claude found no length limit: the field only showed about 15 characters before scrolling sideways.
+Asked how to show more, I answered:
+
+> ok, then, accept up to 60 characters and just go wrapping onto up to 4 lines.

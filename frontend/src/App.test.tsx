@@ -7,7 +7,7 @@ import { ExpressionApiError, type EvaluateFn } from './api/expressionClient'
 function setup(evaluate: EvaluateFn = vi.fn<EvaluateFn>().mockResolvedValue(0)) {
   const user = userEvent.setup()
   render(<App evaluate={evaluate} />)
-  const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Expression' })
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Expression' })
   const key = (name: string) => user.click(screen.getByRole('button', { name }))
   return { user, input, key, evaluate }
 }
@@ -67,6 +67,15 @@ describe('App', () => {
     await user.keyboard('{Enter}')
     expect(evaluate).toHaveBeenCalledExactlyOnceWith('(2+3)×4')
     expect(input).toHaveValue('20')
+  })
+
+  it('stops accepting input at 60 characters', async () => {
+    const { user, input } = setup()
+
+    await user.paste('1+'.repeat(40))
+
+    expect(input).toHaveValue('1+'.repeat(30))
+    expect(input).toHaveAttribute('maxlength', '60')
   })
 
   it('pastes at the caret', async () => {

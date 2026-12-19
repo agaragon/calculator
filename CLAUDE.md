@@ -59,7 +59,10 @@ backend parses and evaluates it. The frontend never calculates.
     `undefined_result`.
   - `operators.go`: operator values and the tables for each precedence level. A new operator is a
     value here, a token in the lexer, and a place in the grammar.
-  - `errors.go`: error codes. **They are part of the API contract**: renaming one is a breaking
+  - `errors.go`: error codes and `MaxLength` (60 characters, checked in `Parse`). **The frontend's
+    `MAX_LENGTH` in `Expression.ts` must match it.** A result too long to fit as an expression is
+    reported as an error by the frontend's reducer rather than cut off.
+  - Error codes **are part of the API contract**: renaming one is a breaking
     change and must be reflected in the README's error table.
 - `internal/api/handler.go`: `POST /evaluate`, `{"expression": "..."}` → `{"result": n}` or
   `400 {"error": {code, message, position}}`. Strict decoding (unknown fields, 4 KiB cap, trailing
@@ -78,8 +81,8 @@ e.g. `(+ (÷ 4200 12) (√ 144))`) and check every error's code and position.
 
 - `expression/Expression.ts`: an **immutable** value of text plus a `Selection` (caret or range),
   with `insert`, `remove(direction)`, `select`, `clear`. `insert` normalizes aliases and drops
-  characters an expression can't contain. It is the single source of truth for the field's text
-  and caret.
+  characters an expression can't contain, and cuts off text past `MAX_LENGTH` (60). It is the
+  single source of truth for the field's text and caret.
 - `sources/`: each input path is a **Source** that turns raw input into `Command`s
   (`insert | remove | select | clear | evaluate`, in `commands.ts`): `keypad.ts`, `keyboard.ts`,
   `clipboard.ts` (paste, cut, and `diffCommands` for edits the browser makes by itself), and
@@ -91,7 +94,9 @@ e.g. `(+ (÷ 4200 12) (√ 144))`) and check every error's code and position.
   loading.
 - `calculator/useCalculator.ts`: applies commands; **only `evaluate` calls the API**, and only `=`
   and Enter produce it.
-- `components/ExpressionInput.tsx`: one controlled `<input inputMode="none">`. Keydown, paste and
+- `components/ExpressionInput.tsx`: one controlled `<textarea inputMode="none">` that grows to four
+  lines; the font scales with the screen width (`cqi` units in `index.css`) so four lines hold
+  60 characters. Keydown, paste and
   cut are intercepted and turned into commands; `useLayoutEffect` puts the browser caret where the
   model says. Keypad and history buttons call `preventDefault` on mousedown so focus and the caret
   stay in the input.

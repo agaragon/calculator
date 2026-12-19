@@ -117,7 +117,6 @@ func TestEvaluateErrors(t *testing.T) {
 		{"unsupported symbol", "7 mod 2", CodeInvalidCharacter, 2},
 		{"two decimal points", "1 + 1.2.3", CodeInvalidNumber, 4},
 		{"lone decimal point", ".", CodeInvalidNumber, 0},
-		{"number too large", strings.Repeat("9", 400), CodeInvalidNumber, 0},
 		{"two operators", "4 + × 2", CodeUnexpectedToken, 4},
 		{"leading operator", "× 2", CodeUnexpectedToken, 0},
 		{"implicit multiplication with group", "2(3)", CodeUnexpectedToken, 1},
@@ -177,6 +176,31 @@ func TestPositionsCountCharactersNotBytes(t *testing.T) {
 	var exprErr *Error
 	if !errors.As(err, &exprErr) || exprErr.Position != 6 {
 		t.Fatalf("got %v, want division_by_zero at 6", err)
+	}
+}
+
+// TestMaxLengthCountsCharacters checks the length limit in characters, not
+// bytes: 60 "√" are 180 bytes in UTF-8 but must still be accepted, while one
+// more character is rejected, with the position where the excess starts.
+func TestMaxLengthCountsCharacters(t *testing.T) {
+	if _, err := Parse(strings.Repeat("√", MaxLength-1) + "4"); err != nil {
+		t.Fatalf("%d characters: got %v, want no error", MaxLength, err)
+	}
+
+	_, err := Parse(strings.Repeat("1", MaxLength+1))
+	var exprErr *Error
+	if !errors.As(err, &exprErr) || exprErr.Code != CodeExpressionTooLong || exprErr.Position != MaxLength {
+		t.Fatalf("%d characters: got %v, want %s at %d", MaxLength+1, err, CodeExpressionTooLong, MaxLength)
+	}
+}
+
+// TestHugeNumberLiteral checks the lexer on its own: through Parse, the length
+// limit stops any literal long enough to overflow a float64 (over 308 digits).
+func TestHugeNumberLiteral(t *testing.T) {
+	_, err := tokenize(strings.Repeat("9", 400))
+	var exprErr *Error
+	if !errors.As(err, &exprErr) || exprErr.Code != CodeInvalidNumber || exprErr.Position != 0 {
+		t.Fatalf("got %v, want %s at 0", err, CodeInvalidNumber)
 	}
 }
 

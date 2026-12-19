@@ -22,6 +22,9 @@ export function normalize(text: string): string {
     .join('')
 }
 
+/** The longest expression, in characters. The backend enforces the same limit. */
+export const MAX_LENGTH = 60
+
 export type RemoveDirection = 'backward' | 'forward'
 
 /**
@@ -38,12 +41,17 @@ export class Expression {
     this.selection = clamp(selection, text.length)
   }
 
-  /** Replaces the selection (or inserts at the caret) and puts the caret after the new text. */
+  /**
+   * Replaces the selection (or inserts at the caret) and puts the caret after
+   * the new text. Text that would go past MAX_LENGTH is cut off, as a
+   * maxlength input does.
+   */
   insert(text: string): Expression {
-    const clean = normalize(text)
+    const { start, end } = this.selection
+    const room = MAX_LENGTH - (this.text.length - (end - start))
+    const clean = normalize(text).slice(0, Math.max(room, 0))
     if (clean === '') return this
 
-    const { start, end } = this.selection
     const next = this.text.slice(0, start) + clean + this.text.slice(end)
     return new Expression(next, Selection.caret(start + clean.length))
   }

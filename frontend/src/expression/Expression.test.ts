@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Expression, normalize } from './Expression'
+import { Expression, MAX_LENGTH, normalize } from './Expression'
 import { Selection } from './Selection'
 
 describe('normalize', () => {
@@ -61,6 +61,25 @@ describe('Expression', () => {
     it('ignores text with nothing allowed in it, keeping the selection', () => {
       const expression = new Expression('123').select(0, 3)
       expect(expression.insert('abc')).toBe(expression)
+    })
+  })
+
+  describe('length limit', () => {
+    const full = new Expression('1'.repeat(MAX_LENGTH))
+
+    it('cuts off text that would go past the limit', () => {
+      const expression = new Expression('1'.repeat(MAX_LENGTH - 2)).insert('2345')
+      expect(expression.text).toBe('1'.repeat(MAX_LENGTH - 2) + '23')
+      expect(expression.selection).toEqual(Selection.caret(MAX_LENGTH))
+    })
+
+    it('ignores inserts into a full expression', () => {
+      expect(full.insert('2')).toBe(full)
+    })
+
+    it('counts the selection as room, since insert replaces it', () => {
+      const expression = full.select(0, 3).insert('×2+5')
+      expect(expression.text).toBe('×2+' + '1'.repeat(MAX_LENGTH - 3))
     })
   })
 

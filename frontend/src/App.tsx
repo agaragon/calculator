@@ -16,7 +16,7 @@ interface AppProps {
 
 export default function App({ evaluate = defaultClient }: AppProps) {
   const { expression, previous, error, loading, apply } = useCalculator(evaluate)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const onKeypad = (command: Command) => {
     void apply(command)

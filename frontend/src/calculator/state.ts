@@ -1,4 +1,4 @@
-import { Expression } from '../expression/Expression'
+import { Expression, MAX_LENGTH } from '../expression/Expression'
 import { resultText } from '../format'
 import type { Command } from '../sources/commands'
 
@@ -50,14 +50,24 @@ export function calculatorReducer(state: CalculatorState, action: CalculatorActi
     case 'evaluateStarted':
       return { ...state, loading: true, error: null }
 
-    case 'evaluateSucceeded':
+    case 'evaluateSucceeded': {
+      const text = resultText(action.result)
+      if (text.length > MAX_LENGTH) {
+        // Cutting digits off would show a wrong number, so keep the expression instead.
+        return {
+          ...state,
+          loading: false,
+          error: { message: `The result has more than ${MAX_LENGTH} digits, too many to show.` },
+        }
+      }
       // The result becomes the expression, so the user keeps working from it.
       return {
         loading: false,
         error: null,
         previous: state.expression.text,
-        expression: new Expression().insert(resultText(action.result)),
+        expression: new Expression().insert(text),
       }
+    }
 
     case 'evaluateFailed': {
       const { position } = action.error

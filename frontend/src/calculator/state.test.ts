@@ -40,6 +40,13 @@ describe('calculatorReducer', () => {
     expect(apply(insert('.1+.2'), { type: 'evaluateSucceeded', result: 0.1 + 0.2 }).expression.text).toBe('0.3')
   })
 
+  it('keeps the expression and reports an error when the result is too long to become the expression', () => {
+    const state = apply(insert('10^100'), { type: 'evaluateStarted' }, { type: 'evaluateSucceeded', result: 1e100 })
+    expect(state).toMatchObject({ loading: false, previous: null })
+    expect(state.expression.text).toBe('10^100')
+    expect(state.error?.message).toMatch(/more than 60 digits/)
+  })
+
   it('keeps editing from the result', () => {
     const state = apply(insert('1+1'), { type: 'evaluateSucceeded', result: 2 }, insert('×5'))
     expect(state.expression.text).toBe('2×5')

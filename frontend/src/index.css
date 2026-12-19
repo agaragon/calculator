@@ -112,18 +112,34 @@ p {
   gap: 6px;
   text-align: right;
   min-height: 180px;
+  /* Lets the expression's font size follow the screen's width (cqi units). */
+  container-type: inline-size;
 }
 
+/*
+ * Wraps onto up to four lines. The font is sized so a line holds about 16
+ * digits on any screen width, which fits the 60-character limit in four
+ * lines; many wide characters such as % can need more, and then the field
+ * scrolls (with no scrollbar, which would take up line width).
+ */
 .display__expression {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  max-height: calc(4 * 1.15em + 10px);
   padding: 4px 0;
   border: none;
   border-bottom: 2px solid transparent;
   outline: none;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: none;
   font: inherit;
-  font-size: 2.75rem;
+  font-size: min(2.75rem, 10.8cqi);
   font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  word-break: break-all;
   text-align: right;
   color: var(--screen-text);
   caret-color: #c084fc;

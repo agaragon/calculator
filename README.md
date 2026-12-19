@@ -90,13 +90,13 @@ Current coverage:
 | Backend | `internal/expression` (lexer, parser, evaluation) | 100% |
 | Backend | `internal/api` | 97.1% |
 | Backend | `cmd/server` (routing tested; startup and shutdown not) | 29% |
-| Frontend | all of `src/` except `main.tsx` | 97.6% (94 tests) |
+| Frontend | all of `src/` except `main.tsx` | 97.3% (99 tests) |
 
 ## API
 
 ### `POST /evaluate`
 
-Parses and evaluates one expression.
+Parses and evaluates one expression of up to **60 characters** (counted as characters, not bytes).
 
 **Request**
 
@@ -119,6 +119,7 @@ Parses and evaluates one expression.
 
 | Code | When | Example |
 |---|---|---|
+| `expression_too_long` | More than 60 characters; `position` is 60 | 61 digits |
 | `empty_expression` | Nothing to evaluate | `""` |
 | `invalid_character` | A character that isn't part of the syntax | `2 + a` |
 | `invalid_number` | A malformed or out-of-range number | `1.2.3` |
@@ -305,7 +306,9 @@ classDiagram
   - Changing the text clears the error. Moving the caret keeps it.
   - An error with a position moves the caret to it.
 - **The whole expression is in focus.** [`ExpressionInput`](frontend/src/components/ExpressionInput.tsx)
-  is one `<input>` whose value and caret follow the model.
+  is one `<textarea>` whose value and caret follow the model. It wraps at any character and grows
+  to at most four lines; its font is sized to the screen's width so four lines hold the 60-character
+  limit, which `Expression.insert` enforces by cutting off whatever would go past it.
   - The browser draws the caret, so clicking or using the arrow keys places it naturally.
   - `inputMode="none"` keeps phones from opening their own keyboard; the keypad is the input there.
   - Keypad buttons don't take focus, so the caret stays where the user put it.

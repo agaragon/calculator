@@ -16,8 +16,14 @@
 // than ^ (√4^2 is (√4)^2) and accepts a sign, so √-4 reports negative_sqrt.
 package expression
 
-// Parse turns the expression text into a syntax tree.
+import "unicode/utf8"
+
+// Parse turns the expression text into a syntax tree. Expressions longer than
+// MaxLength characters are rejected before parsing.
 func Parse(text string) (*SyntaxTree, error) {
+	if utf8.RuneCountInString(text) > MaxLength {
+		return nil, newError(CodeExpressionTooLong, MaxLength, "expression is longer than %d characters", MaxLength)
+	}
 	tokens, err := tokenize(text)
 	if err != nil {
 		return nil, err

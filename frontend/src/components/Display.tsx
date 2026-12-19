@@ -12,7 +12,7 @@ interface DisplayProps {
   onCommand: (command: Command) => void
   /** Replaces the current expression with the previous one. */
   onRecall: (previous: string) => void
-  inputRef: RefObject<HTMLInputElement | null>
+  inputRef: RefObject<HTMLTextAreaElement | null>
 }
 
 export function Display({ expression, previous, error, onCommand, onRecall, inputRef }: DisplayProps) {
