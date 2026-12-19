@@ -1,0 +1,39 @@
+ok  	cmd/server	0.005s	coverage: 29.2% of statements
+ok  	internal/api	0.004s	coverage: 97.1% of statements
+ok  	internal/expression	0.006s	coverage: 100.0% of statements
+
+cmd/server/main.go:20:		main		0.0%
+cmd/server/main.go:57:		newHandler	100.0%
+internal/api/handler.go:25:		Evaluate	100.0%
+internal/api/handler.go:51:		NewHandler	100.0%
+internal/api/handler.go:57:		evaluateHandler	100.0%
+internal/api/handler.go:85:		decodeRequest	100.0%
+internal/api/handler.go:103:		writeError	100.0%
+internal/api/handler.go:107:		writeJSON	75.0%
+internal/expression/ast.go:17:	Evaluate	100.0%
+internal/expression/ast.go:37:	Evaluate	100.0%
+internal/expression/ast.go:39:	String		100.0%
+internal/expression/ast.go:48:	Evaluate	100.0%
+internal/expression/ast.go:57:	String		100.0%
+internal/expression/ast.go:68:	Evaluate	100.0%
+internal/expression/ast.go:81:	String		100.0%
+internal/expression/ast.go:87:	checkResult	100.0%
+internal/expression/errors.go:37:	Error		100.0%
+internal/expression/errors.go:41:	newError	100.0%
+internal/expression/lexer.go:47:	tokenize	100.0%
+internal/expression/lexer.go:79:	isNumberRune	100.0%
+internal/expression/lexer.go:83:	numberToken	100.0%
+internal/expression/parser.go:23:	Parse		100.0%
+internal/expression/parser.go:50:	Evaluate	100.0%
+internal/expression/parser.go:63:	peek		100.0%
+internal/expression/parser.go:65:	advance		100.0%
+internal/expression/parser.go:73:	additive	100.0%
+internal/expression/parser.go:77:	multiplicative	100.0%
+internal/expression/parser.go:82:	binaryLevel	100.0%
+internal/expression/parser.go:101:	unary		100.0%
+internal/expression/parser.go:118:	power		100.0%
+internal/expression/parser.go:134:	postfix		100.0%
+internal/expression/parser.go:146:	prefix		100.0%
+internal/expression/parser.go:166:	primary		100.0%
+internal/expression/parser.go:192:	unexpected	100.0%
+total:								(statements)	91.4%

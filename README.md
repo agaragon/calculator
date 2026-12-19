@@ -7,11 +7,13 @@ on-screen keypad, the keyboard or paste, and place the caret anywhere in it. Pre
 **Enter** sends the whole expression to the backend. The backend parses it into a syntax tree,
 validates it, and evaluates it. The frontend never calculates anything.
 
+The app was built with an AI assistant; [PROMPTS.md](PROMPTS.md) holds the prompts used in this repo.
+
 ```
 sezzle-calculator/
 ├── backend/    Go service (standard library only)
 ├── frontend/   React + TypeScript app (Vite)
-├── docs/       screenshots used in this README
+├── docs/       screenshots and coverage reports
 └── PROMPTS.md  prompts used with the AI assistant
 ```
 
@@ -193,9 +195,18 @@ Current coverage:
 | Backend | `cmd/server` (routing tested; startup and shutdown not) | 29% |
 | Frontend | all of `src/` except `main.tsx` | 97.3% (99 tests) |
 
+The full reports are committed in [`docs/coverage/`](docs/coverage) because the challenge lists a
+coverage report as a deliverable. Committing generated reports isn't good practice, since they go
+stale as the code changes; normally they come from CI.
+
 ## API
 
 ### `POST /evaluate`
+
+The API has a single endpoint that evaluates a whole expression, rather than one endpoint per
+operation (`/add`, `/divide`, ...). This was a deliberate choice: one request can combine any
+operations, with precedence and parentheses, and the backend stays the only place that validates
+and calculates.
 
 Parses and evaluates one expression of up to **60 characters** (counted as characters, not bytes).
 
