@@ -5,3 +5,4 @@ frontend/coverage
 backend/coverage.*
 backend/bin
 *.md
+docs

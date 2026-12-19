@@ -173,3 +173,10 @@ Claude found no length limit: the field only showed about 15 characters before s
 Asked how to show more, I answered:
 
 > ok, then, accept up to 60 characters and just go wrapping onto up to 4 lines.
+
+## 16. Screenshots and limitations
+
+> Also, add a screenshots of the calculator in different states. Representing both successful
+> calculations and forbidden calculations. Also, in the readme, make the limitations of the
+> calculator clear. For instance, we are not dealing with complex numbers, although this would be
+> mathematically allowed.

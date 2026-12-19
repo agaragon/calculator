@@ -11,8 +11,108 @@ validates it, and evaluates it. The frontend never calculates anything.
 sezzle-calculator/
 ├── backend/    Go service (standard library only)
 ├── frontend/   React + TypeScript app (Vite)
+├── docs/       screenshots used in this README
 └── PROMPTS.md  prompts used with the AI assistant
 ```
+
+## Screenshots
+
+Taken at phone size (375 × 812) against the running backend.
+
+### Successful calculations
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/01-typing.png" width="230" alt="Typing an expression. Nothing is sent until = or Enter."><br>
+      <sub>Typing an expression. Nothing is sent until = or Enter.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/02-result.png" width="230" alt="After Enter: the result becomes the expression, and the evaluated one moves above it."><br>
+      <sub>After Enter: the result becomes the expression, and the evaluated one moves above it.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/03-continue.png" width="230" alt="Continuing from the result. Clicking the line above would bring the old expression back."><br>
+      <sub>Continuing from the result. Clicking the line above would bring the old expression back.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/04-long-expression.png" width="230" alt="A 60-character expression, the maximum, wraps onto four lines."><br>
+      <sub>A 60-character expression, the maximum, wraps onto four lines.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/05-long-result.png" width="230" alt="Its result, with precedence, parentheses, √, ^ and % applied."><br>
+      <sub>Its result, with precedence, parentheses, √, ^ and % applied.</sub>
+    </td>
+  </tr>
+</table>
+
+### Rejected calculations
+
+The banner shows the backend's message, and the caret moves to the problem (the amber underline marks
+the field as invalid).
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/06-division-by-zero.png" width="230" alt="Division by zero: 1 ÷ (2 − 2)"><br>
+      <sub>Division by zero: 1 ÷ (2 − 2)</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/07-syntax-error.png" width="230" alt="Syntax error: an operator where a number should be"><br>
+      <sub>Syntax error: an operator where a number should be</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/08-negative-sqrt.png" width="230" alt="Square root of a negative number (no complex results)"><br>
+      <sub>Square root of a negative number (no complex results)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/09-not-real.png" width="230" alt="A power with no real result: (−8) ^ 0.5"><br>
+      <sub>A power with no real result: (−8) ^ 0.5</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/10-too-large.png" width="230" alt="Beyond the range of a 64-bit float: 8^8^8^8^8^8^8"><br>
+      <sub>Beyond the range of a 64-bit float: 8^8^8^8^8^8^8</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/screenshots/11-result-too-long.png" width="230" alt="A result with more than 60 digits: 10^100"><br>
+      <sub>A result with more than 60 digits: 10^100</sub>
+    </td>
+  </tr>
+</table>
+
+## Limitations
+
+What this version can't do, and what it does at its edges:
+
+- **Real numbers only.** There are no complex numbers, even where the mathematics allows them.
+  `√-4` is `2i` and `(-8) ^ 0.5` is about `2.83i`, but both are rejected (`negative_sqrt` and
+  `undefined_result`).
+- **No odd roots of negative numbers through `^`.** `(-8) ^ (1/3)` has the real answer `-2`, but it
+  is rejected as `undefined_result`. Floating-point powers treat any negative base with a fractional
+  exponent as having no real result, and `1/3` isn't exactly a third in floating point anyway.
+- **64-bit floating point.**
+  - Results beyond about ±1.8 × 10³⁰⁸ are rejected (`result_too_large`).
+  - Results too small to represent, below about 5 × 10⁻³²⁴, become `0` (`10 ^ -400` is `0`).
+  - Only about 15–17 significant digits are exact: the backend computes `12345678901234567 + 1` as
+    `12345678901234568`, and the screen shows it rounded to `12345678901234600` (see the next point).
+- **Results are rounded to 15 significant digits** before they become the next expression. This hides
+  floating-point noise (`0.1 + 0.2` shows `0.3`) but also rounds long results.
+- **60 characters per expression**, counted as characters, not bytes. Input past the limit is cut
+  off, and the backend rejects longer expressions with `expression_too_long`. A result with more than
+  60 digits (for example `10 ^ 100`) can't become the next expression, so it is reported as an error.
+- **No exponential notation**, in input or results: `1e5` is an invalid character, and large results
+  are written out in full (hence the 60-digit limit above).
+- **Only these operators:** `+ − × ÷ ^ √ %` and parentheses. There are no functions (`sin`, `log`),
+  constants (`π`, `e`) or factorials.
+- **`%` always means `÷ 100`**, so `200 + 10%` is `200.1`, not `220` as on some phone calculators.
+- **No implicit multiplication:** write `2 × (3)`, not `2(3)`.
+- **`0 ^ 0` is `1`**, the usual convention for floating-point powers.
+- **One previous expression.** Only the last successful expression is kept; there is no longer
+  history.
 
 ## Run with Docker
 
