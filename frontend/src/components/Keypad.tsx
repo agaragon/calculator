@@ -1,51 +1,22 @@
-import type { KeyAction } from '../calculator/useCalculator'
-
-type Variant = 'function' | 'digit' | 'operator'
-
-interface KeyDef {
-  label: string
-  name: string
-  action: KeyAction
-}
-
-const digit = (d: string): KeyDef => ({ label: d, name: d, action: { type: 'digit', digit: d } })
-
-const FUNCTION_KEYS: KeyDef[] = [
-  { label: 'AC', name: 'All clear', action: { type: 'clear' } },
-  { label: '±', name: 'Toggle sign', action: { type: 'toggleSign' } },
-  { label: '%', name: 'Percentage', action: { type: 'unary', operator: 'percentage' } },
-  { label: '√', name: 'Square root', action: { type: 'unary', operator: 'sqrt' } },
-  { label: '^', name: 'Power', action: { type: 'binary', operator: 'power' } },
-]
-
-const NUMBER_KEYS: KeyDef[] = [
-  ...['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'].map(digit),
-  { label: '.', name: 'Decimal point', action: { type: 'decimal' } },
-  { label: '⌫', name: 'Backspace', action: { type: 'backspace' } },
-]
-
-const OPERATOR_KEYS: KeyDef[] = [
-  { label: '÷', name: 'Divide', action: { type: 'binary', operator: 'divide' } },
-  { label: '×', name: 'Multiply', action: { type: 'binary', operator: 'multiply' } },
-  { label: '−', name: 'Subtract', action: { type: 'binary', operator: 'subtract' } },
-  { label: '+', name: 'Add', action: { type: 'binary', operator: 'add' } },
-  { label: '=', name: 'Equals', action: { type: 'equals' } },
-]
+import type { Command } from '../sources/commands'
+import { KEYPAD, type KeypadKey, type KeyVariant } from '../sources/keypad'
 
 interface KeypadProps {
-  onPress: (action: KeyAction) => void
+  onCommand: (command: Command) => void
   disabled: boolean
 }
 
-export function Keypad({ onPress, disabled }: KeypadProps) {
-  const renderKey = (key: KeyDef, variant: Variant) => (
+export function Keypad({ onCommand, disabled }: KeypadProps) {
+  const renderKey = (key: KeypadKey, variant: KeyVariant) => (
     <button
       key={key.name}
       type="button"
       className={`key key--${variant}`}
       aria-label={key.name}
       disabled={disabled}
-      onClick={() => onPress(key.action)}
+      // Keep focus (and the caret) in the expression while tapping keys.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => onCommand(key.command)}
     >
       {key.label}
     </button>
@@ -53,10 +24,10 @@ export function Keypad({ onPress, disabled }: KeypadProps) {
 
   return (
     <section className="keypad" aria-label="Keypad">
-      <div className="keypad__functions">{FUNCTION_KEYS.map((k) => renderKey(k, 'function'))}</div>
+      <div className="keypad__functions">{KEYPAD.functions.map((k) => renderKey(k, 'function'))}</div>
       <div className="keypad__main">
-        <div className="keypad__numbers">{NUMBER_KEYS.map((k) => renderKey(k, 'digit'))}</div>
-        <div className="keypad__operators">{OPERATOR_KEYS.map((k) => renderKey(k, 'operator'))}</div>
+        <div className="keypad__numbers">{KEYPAD.numbers.map((k) => renderKey(k, 'digit'))}</div>
+        <div className="keypad__operators">{KEYPAD.operators.map((k) => renderKey(k, 'operator'))}</div>
       </div>
     </section>
   )

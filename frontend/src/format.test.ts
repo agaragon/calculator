@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInput, formatNumber } from './format'
+import { formatNumber } from './format'
 
 describe('formatNumber', () => {
   it.each([
@@ -12,19 +12,5 @@ describe('formatNumber', () => {
     [1.23456789e-12, '1.234568e-12'],
   ])('formats %s as %s', (value, expected) => {
     expect(formatNumber(value)).toBe(expected)
-  })
-})
-
-describe('formatInput', () => {
-  it.each([
-    ['0', '0'],
-    ['4200', '4,200'],
-    ['4200.', '4,200.'],
-    ['4200.50', '4,200.50'],
-    ['-12', '-12'],
-    ['-0.0', '-0.0'],
-    ['1e+21', '1e+21'],
-  ])('formats %s as %s', (input, expected) => {
-    expect(formatInput(input)).toBe(expected)
   })
 })

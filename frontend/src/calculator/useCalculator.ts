@@ -1,82 +1,40 @@
 import { useCallback, useReducer } from 'react'
-import type { CalculateFn, Operation } from '../api/calculatorClient'
-import {
-  calculatorReducer,
-  initialState,
-  pendingCalculation,
-  selectDisplay,
-  type BinaryOperator,
-  type CalculatorAction,
-  type InputAction,
-  type UnaryOperator,
-} from './state'
-
-/** Everything a key on the keypad can do. */
-export type KeyAction =
-  | InputAction
-  | { type: 'binary'; operator: BinaryOperator }
-  | { type: 'unary'; operator: UnaryOperator }
-  | { type: 'equals' }
+import type { EvaluateFn } from '../api/expressionClient'
+import { ExpressionApiError } from '../api/expressionClient'
+import type { Command } from '../sources/commands'
+import { calculatorReducer, initialState } from './state'
 
 /**
- * Connects the pure calculator state machine to the backend. Input keys update
- * state locally; operator, "=", √ and % keys call `calculate` and apply the
- * result, or surface the error.
+ * Applies commands from every source to the expression. Edits stay local;
+ * only the `evaluate` command calls the backend.
  */
-export function useCalculator(calculate: CalculateFn) {
+export function useCalculator(evaluate: EvaluateFn) {
   const [state, dispatch] = useReducer(calculatorReducer, initialState)
+  const { expression, loading } = state
 
-  const run = useCallback(
-    async (operation: Operation, operands: number[], toAction: (result: number) => CalculatorAction) => {
-      dispatch({ type: 'requestStarted' })
+  const apply = useCallback(
+    async (command: Command) => {
+      if (command.type !== 'evaluate') {
+        dispatch(command)
+        return
+      }
+      if (loading) return
+
+      dispatch({ type: 'evaluateStarted' })
       try {
-        dispatch(toAction(await calculate(operation, operands)))
+        dispatch({ type: 'evaluateSucceeded', result: await evaluate(expression.text) })
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Something went wrong.'
-        dispatch({ type: 'requestFailed', message })
+        dispatch({
+          type: 'evaluateFailed',
+          error:
+            error instanceof ExpressionApiError
+              ? { message: error.message, position: error.position }
+              : { message: error instanceof Error ? error.message : 'Something went wrong.' },
+        })
       }
     },
-    [calculate],
+    [evaluate, expression, loading],
   )
 
-  const press = useCallback(
-    (key: KeyAction) => {
-      if (state.loading) return
-
-      switch (key.type) {
-        case 'binary': {
-          const pending = pendingCalculation(state)
-          if (pending === null) {
-            dispatch({ type: 'binaryApplied', operator: key.operator })
-          } else {
-            void run(pending.operation, pending.operands, (result) => ({
-              type: 'binaryApplied',
-              operator: key.operator,
-              result,
-            }))
-          }
-          return
-        }
-        case 'equals': {
-          const pending = pendingCalculation(state)
-          if (pending !== null) {
-            void run(pending.operation, pending.operands, (result) => ({ type: 'equalsApplied', result }))
-          }
-          return
-        }
-        case 'unary':
-          void run(key.operator, [Number(state.input)], (result) => ({
-            type: 'unaryApplied',
-            operator: key.operator,
-            result,
-          }))
-          return
-        default:
-          dispatch(key)
-      }
-    },
-    [state, run],
-  )
-
-  return { ...selectDisplay(state), loading: state.loading, error: state.error, press }
+  return { ...state, apply }
 }

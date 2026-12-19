@@ -115,14 +115,41 @@ p {
 }
 
 .display__expression {
-  min-height: 1.4em;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  outline: none;
+  font: inherit;
+  font-size: 2.25rem;
+  text-align: right;
+  color: var(--screen-text);
+  caret-color: #c084fc;
+  background: transparent;
+  transition: color 120ms ease, font-size 120ms ease;
+}
+
+.display__expression:focus-visible {
+  border-bottom-color: rgba(192, 132, 252, 0.5);
+}
+
+.display__expression::selection {
+  background: rgba(192, 132, 252, 0.4);
+}
+
+.display__expression--muted {
   font-size: 1.75rem;
   color: var(--screen-muted);
-  overflow-wrap: anywhere;
+}
+
+.display__expression[aria-invalid='true'] {
+  border-bottom-color: var(--warning);
 }
 
 .display__value {
   display: block;
+  min-height: 1.05em;
   font-weight: 700;
   color: var(--screen-text);
   line-height: 1.05;
@@ -179,8 +206,8 @@ p {
 
 .keypad__functions {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
 }
 
 .keypad__main {

@@ -1,9 +1,17 @@
+import type { RefObject } from 'react'
+import type { CalculatorError } from '../calculator/state'
+import type { Expression } from '../expression/Expression'
+import { formatNumber } from '../format'
+import type { Command } from '../sources/commands'
+import { ExpressionInput } from './ExpressionInput'
 import { StatusBanner } from './StatusBanner'
 
 interface DisplayProps {
-  expression: string
-  value: string
-  error: string | null
+  expression: Expression
+  result: number | null
+  error: CalculatorError | null
+  onCommand: (command: Command) => void
+  inputRef: RefObject<HTMLInputElement | null>
 }
 
 /** Shrinks long numbers so they fit on one line. */
@@ -13,18 +21,24 @@ function valueSize(value: string): string {
   return 'display__value--sm'
 }
 
-export function Display({ expression, value, error }: DisplayProps) {
+export function Display({ expression, result, error, onCommand, inputRef }: DisplayProps) {
+  const value = result === null ? '' : formatNumber(result)
+
   return (
     <section className="display" aria-label="Calculator display">
       <div className="display__screen">
-        <p className="display__expression" data-testid="expression">
-          {expression}
-        </p>
-        <output className={`display__value ${valueSize(value)}`} aria-live="polite" data-testid="value">
+        <ExpressionInput
+          expression={expression}
+          onCommand={onCommand}
+          inputRef={inputRef}
+          invalid={error?.position !== undefined}
+          muted={result !== null}
+        />
+        <output className={`display__value ${valueSize(value)}`} aria-live="polite" data-testid="result">
           {value}
         </output>
       </div>
-      {error !== null && <StatusBanner message={error} />}
+      {error !== null && <StatusBanner message={error.message} />}
     </section>
   )
 }
