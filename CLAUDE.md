@@ -9,9 +9,8 @@ the relevant part before changing behaviour, and keep it in step with the code.
 
 - **No extra features.** Build what is asked, and keep the design open to extension, but don't add
   operators, UI or endpoints nobody asked for.
-- **Log every prompt in [PROMPTS.md](PROMPTS.md).** The assignment requires sharing the prompts used.
-  Append each user request that leads to a change as a new numbered section, quoted word for word
-  (typos included), with a one-line note of any decision made along the way.
+- **Don't add to [PROMPTS.md](PROMPTS.md).** It records the prompts used to build the submission,
+  and the user has closed it: leave it as it is.
 - **Update the README** when behaviour, error codes, commands or coverage numbers change (the
   coverage table is in "Tests and coverage").
 - Small commits, one change each, with a message that explains why.
