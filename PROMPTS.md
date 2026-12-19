@@ -117,3 +117,13 @@ itself, such as undo). I decided to leave it until I can reproduce it again.
 > different, so that the user knows it is clickable. When the old expression is clicked, in should
 > fully replace the old expression (this could be done calling the remove and insert methods of the
 > expression in a sequence).
+
+## 10. A clearer overflow error
+
+> An expression like this one
+>
+> 8^8^8^8^8^8^8
+>
+> is returning 'Result is not a finite number', which is technically wrong. Is there a way we could
+> return another error that would express that the result is an extremely large number that we
+> can't calculate?

@@ -90,8 +90,11 @@ func checkResult(result float64, err *Error, pos int) (float64, error) {
 		positioned.Position = pos
 		return 0, &positioned
 	}
-	if math.IsNaN(result) || math.IsInf(result, 0) {
-		return 0, newError(CodeNonFiniteResult, pos, "result is not a finite number")
+	if math.IsInf(result, 0) {
+		return 0, newError(CodeResultTooLarge, pos, "result is too large to calculate")
+	}
+	if math.IsNaN(result) {
+		return 0, newError(CodeUndefinedResult, pos, "result is not a real number")
 	}
 	return result, nil
 }

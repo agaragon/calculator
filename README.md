@@ -104,9 +104,10 @@ Parses and evaluates one expression.
 | `unexpected_end` | The expression stops in the middle | `4 +` |
 | `missing_closing_parenthesis` | A `(` is never closed | `(1 + 2` |
 | `unmatched_closing_parenthesis` | A `)` has no `(` | `1 + 2)` |
-| `division_by_zero` | Dividing by zero | `1 ÷ (2 − 2)` |
+| `division_by_zero` | Dividing by zero, including zero to a negative power | `1 ÷ (2 − 2)`, `0 ^ -1` |
 | `negative_sqrt` | The square root of a negative number | `√-4` |
-| `non_finite_result` | The result overflows or is undefined | `10 ^ 400`, `(-8) ^ 0.5` |
+| `result_too_large` | A result beyond about 1.8 × 10³⁰⁸, the largest number a 64-bit float holds | `10 ^ 400`, `8^8^8^8^8^8^8` |
+| `undefined_result` | A result that isn't a real number | `(-8) ^ 0.5` |
 | `invalid_request` | The body isn't one valid JSON object with only `expression`, or is over 4 KiB (no `position`) | |
 | `internal_error` | Anything unexpected; details are logged, not returned (no `position`) | |
 

@@ -126,10 +126,12 @@ func TestEvaluateErrors(t *testing.T) {
 		{"missing root operand after sign", "√-", CodeUnexpectedEnd, 2},
 		{"missing operand in group", "(", CodeUnexpectedEnd, 1},
 		{"missing operand after percentage", "5% +", CodeUnexpectedEnd, 4},
-		{"overflow", "10 ^ 400", CodeNonFiniteResult, 3},
-		{"zero to a negative power", "0^-1", CodeNonFiniteResult, 1},
-		{"fractional power of a negative", "(-8)^0.5", CodeNonFiniteResult, 4},
-		{"overflowing product", "10^300 × 10^300", CodeNonFiniteResult, 7},
+		{"overflow", "10 ^ 400", CodeResultTooLarge, 3},
+		{"negative overflow", "(0 - 10^300) × 10^300", CodeResultTooLarge, 13},
+		{"tower of powers", "8^8^8^8^8^8^8", CodeResultTooLarge, 9},
+		{"zero to a negative power", "0^-1", CodeDivisionByZero, 1},
+		{"fractional power of a negative", "(-8)^0.5", CodeUndefinedResult, 4},
+		{"overflowing product", "10^300 × 10^300", CodeResultTooLarge, 7},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
