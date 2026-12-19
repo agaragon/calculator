@@ -2,6 +2,9 @@
 
 A full-stack calculator with a **React + TypeScript** frontend and a **Go** REST microservice.
 
+**Live demo: https://calculator-ovm4.onrender.com/**. It runs on Render's free tier, which sleeps
+when idle, so the first load can take up to a minute.
+
 The user edits an arithmetic expression, such as `4200 ÷ 12 + √144`, as one line. They can use the
 on-screen keypad, the keyboard or paste, and place the caret anywhere in it. Pressing **=** or
 **Enter** sends the whole expression to the backend. The backend parses it into a syntax tree,
@@ -140,6 +143,9 @@ The [`Dockerfile`](Dockerfile) builds in three stages:
 There is one container and one process: the Go server answers `/evaluate` and serves the frontend
 from `STATIC_DIR` for every other path. The page and the API share an origin, so there's no CORS
 or proxy to configure.
+
+The live demo is this same image, deployed to Render's free tier by [`render.yaml`](render.yaml). It
+redeploys on every push to `main`.
 
 ## Prerequisites (local development)
 
