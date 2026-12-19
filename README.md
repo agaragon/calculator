@@ -8,12 +8,15 @@ on-screen keypad, the keyboard or paste, and place the caret anywhere in it. Pre
 validates it, and evaluates it. The frontend never calculates anything.
 
 The app was built with an AI assistant; [PROMPTS.md](PROMPTS.md) holds the prompts used in this repo.
+The full session transcript, exported from Claude Code, is in
+[`docs/transcript/claude-code-session.zip`](docs/transcript/claude-code-session.zip): `transcript.jsonl`
+has every message and command, one JSON record per line.
 
 ```
 sezzle-calculator/
 ├── backend/    Go service (standard library only)
 ├── frontend/   React + TypeScript app (Vite)
-├── docs/       screenshots and coverage reports
+├── docs/       screenshots, coverage reports and the session transcript
 └── PROMPTS.md  prompts used with the AI assistant
 ```
 
