@@ -33,3 +33,64 @@ Follow-up questions Claude asked, and my answers:
 - *Where should the project live?* `~/code/sezzle-calculator`.
 
 I then approved the implementation plan.
+
+## 3. Reviewing the domain model
+
+> Can you show me the domain model you created?
+
+Claude explained v1: the Go `Registry` of operations and the frontend state machine that sent one
+operation at a time to the backend.
+
+## 4. Redesign: expressions on both sides
+
+> I didn't like the user experience and I believe better modeling should help us solve that. Also, i
+> believe we will after all need some kind of parser. So, we are going to make some changes (breaking
+> ones) to this app.
+>
+> I believe the backend doesn't exactly have to know about the concept of a calculator. It should be
+> aware of the fact that it is going to receive an expression, and that this expression would have to
+> be parsed so we can properly know the operations that we are receiving, and check if we are not
+> receiving any invalid operations (then we return a meaningful response to the user).
+>
+> One concept that will be present both on the frontend and backend is the concept of an expression,
+> however they will be have different behaviors/functionalities on frontend and backend. On the
+> frontend, we won't calculate the expression, we will only write to it and erase from it. Also,
+> someone might simply paste the whole input, or type a few characters on a keyboard, paste a few
+> others. I believe 'insert' and 'remove' methods on the interface of the expression would be able to
+> handle that. For the different the different inputs could be modeled as 'input', but this can cause
+> name clashes, so lets avoid that and use the name 'source'. This should be easy to change if needed.
+>
+> Can you draw a mermaid diagram of what I just explained to you, properly representing this model?
+
+## 5. Refinements
+
+> A few more things:
+>
+> 1. remove the 'plus minus', and the button, that seems like an unnecessary convenience that will
+>    make things much harder (users can multiply by minus one if needed).
+> 2. We currently leave in focus only the operand that is currently being written. We should have the
+>    whole expression in focus on the frontend, so that the user can, for instance properly place the
+>    caret in the place where he wants to type
+> 3. Calculation will only be executed when the either the equal sign is pressed on the calculator, or
+>    when enter is pressed on the keyboard.
+
+## 6. The parse result
+
+> Is the parser returning a single operation? Shouldn't it return something like a tree of execution?
+> can it execute complex sequences operations?
+
+Claude explained that operations nest (the Composite pattern), so the returned operation is the root
+of a tree. It suggested a `SyntaxTree` type to make that explicit.
+
+## 7. Implementation
+
+> Please, implement this.
+
+Follow-up questions Claude asked, and my answers:
+
+- *What should the expression field show after = or Enter?* Keep the expression, with the result
+  below it.
+- *Endpoint name?* `POST /evaluate` with `{"expression": "..."}`.
+- *Should the keypad get ( and ) keys?* Yes, in place of ±.
+
+I then approved the implementation plan.

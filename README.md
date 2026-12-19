@@ -1,8 +1,11 @@
 # Calculator
 
-A full-stack calculator with a **React + TypeScript** frontend and a **Go** REST microservice. The
-frontend does no math. Every operation (add, subtract, multiply, divide, power, square root and
-percentage) is computed by the backend through a single `POST /calculate` endpoint.
+A full-stack calculator with a **React + TypeScript** frontend and a **Go** REST microservice.
+
+The user edits an arithmetic expression, such as `4200 ÷ 12 + √144`, as one line. They can use the
+on-screen keypad, the keyboard or paste, and place the caret anywhere in it. Pressing **=** or
+**Enter** sends the whole expression to the backend. The backend parses it into a syntax tree,
+validates it, and evaluates it. The frontend never calculates anything.
 
 ```
 sezzle-calculator/
@@ -35,7 +38,7 @@ npm install
 npm run dev
 ```
 
-The Vite dev server proxies `/calculate` to `http://localhost:8080`, so the browser only talks to one
+The Vite dev server proxies `/evaluate` to `http://localhost:8080`, so the browser only talks to one
 origin and the backend needs no CORS handling. To point the proxy at a different backend, set
 `API_TARGET` (for example `API_TARGET=http://localhost:9000 npm run dev`).
 
@@ -62,124 +65,227 @@ Current coverage:
 
 | Layer | Package / area | Statements |
 |---|---|---|
-| Backend | `internal/calculator` | 100% |
-| Backend | `internal/api` | 97.7% |
+| Backend | `internal/expression` (lexer, parser, evaluation) | 100% |
+| Backend | `internal/api` | 97.1% |
 | Backend | `cmd/server` (wiring only, untested) | 0% |
-| Frontend | all of `src/` except `main.tsx` | 98.5% (58 tests) |
+| Frontend | all of `src/` except `main.tsx` | 97.7% (91 tests) |
 
 ## API
 
-### `POST /calculate`
+### `POST /evaluate`
 
-Performs one operation.
+Parses and evaluates one expression.
 
 **Request**
 
 ```json
-{ "operation": "divide", "operands": [4200, 12] }
+{ "expression": "4200 ÷ 12 + √144" }
 ```
-
-| Operation | Operands | Result |
-|---|---|---|
-| `add` | `[a, b]` | a + b |
-| `subtract` | `[a, b]` | a − b |
-| `multiply` | `[a, b]` | a × b |
-| `divide` | `[a, b]` | a ÷ b |
-| `power` | `[a, b]` | a^b |
-| `sqrt` | `[a]` | √a |
-| `percentage` | `[a]` | a ÷ 100 |
 
 **Success**: `200 OK`
 
 ```json
-{ "result": 350 }
+{ "result": 362 }
 ```
 
-**Error**: `400 Bad Request` (or `500` for unexpected failures). Every error has the same shape: a
-stable `code` for programs and a `message` for people.
+**Error**: `400 Bad Request` (or `500` for unexpected failures). Errors in the expression include a
+`position`: the index, in characters, where the problem was found. The frontend moves the caret there.
 
 ```json
-{ "error": { "code": "division_by_zero", "message": "cannot divide by zero" } }
+{ "error": { "code": "unexpected_token", "message": "unexpected \"×\"", "position": 4 } }
 ```
 
-| Code | When |
-|---|---|
-| `invalid_request` | The body isn't valid JSON, has unknown fields, has more than one JSON value, is missing `operation`, or is over 4 KiB |
-| `unknown_operation` | `operation` isn't one of the operations above |
-| `invalid_operand_count` | The wrong number of operands for the operation |
-| `division_by_zero` | `divide` with a zero divisor |
-| `negative_sqrt` | `sqrt` of a negative number |
-| `non_finite_result` | The result overflows or is undefined, e.g. `power` of `[10, 400]` or `[-8, 0.5]` |
-| `internal_error` | Anything unexpected; details are logged, not returned |
+| Code | When | Example |
+|---|---|---|
+| `empty_expression` | Nothing to evaluate | `""` |
+| `invalid_character` | A character that isn't part of the syntax | `2 + a` |
+| `invalid_number` | A malformed or out-of-range number | `1.2.3` |
+| `unexpected_token` | A token where it can't go, including implicit multiplication | `4 + × 2`, `2(3)` |
+| `unexpected_end` | The expression stops in the middle | `4 +` |
+| `missing_closing_parenthesis` | A `(` is never closed | `(1 + 2` |
+| `unmatched_closing_parenthesis` | A `)` has no `(` | `1 + 2)` |
+| `division_by_zero` | Dividing by zero | `1 ÷ (2 − 2)` |
+| `negative_sqrt` | The square root of a negative number | `√-4` |
+| `non_finite_result` | The result overflows or is undefined | `10 ^ 400`, `(-8) ^ 0.5` |
+| `invalid_request` | The body isn't one valid JSON object with only `expression`, or is over 4 KiB (no `position`) | |
+| `internal_error` | Anything unexpected; details are logged, not returned (no `position`) | |
+
+### Syntax
+
+| Precedence | Syntax | Meaning | Notes |
+|---|---|---|---|
+| 1 (highest) | `( … )` | grouping | |
+| 2 | `√x` | square root | binds tightly: `√4^2` = `(√4)^2`; `√-4` is parsed (and rejected as `negative_sqrt`) |
+| 3 | `x%` | percent, `x ÷ 100` | `200 × 10%` = 20 |
+| 4 | `x ^ y` | power | right-associative: `2^3^2` = `2^(3^2)`; `2^-1` is allowed |
+| 5 | `−x`, `+x` | sign | `-2^2` = `-(2^2)` = −4 |
+| 6 | `x × y`, `x ÷ y` | multiply, divide | left-associative |
+| 7 (lowest) | `x + y`, `x − y` | add, subtract | left-associative |
+
+- Numbers look like `12`, `1.5` or `.5`.
+- Spaces are ignored.
+- The ASCII aliases `-`, `*` and `/` are accepted for `−`, `×` and `÷`.
 
 ### Examples
 
 ```bash
-curl -X POST localhost:8080/calculate -H 'Content-Type: application/json' \
-  -d '{"operation":"add","operands":[2,3]}'
-# {"result":5}
+curl -X POST localhost:8080/evaluate -H 'Content-Type: application/json' \
+  -d '{"expression":"4200 ÷ 12 + √144"}'
+# {"result":362}
 
-curl -X POST localhost:8080/calculate -H 'Content-Type: application/json' \
-  -d '{"operation":"sqrt","operands":[144]}'
-# {"result":12}
+curl -X POST localhost:8080/evaluate -H 'Content-Type: application/json' \
+  -d '{"expression":"(2+3)*4"}'
+# {"result":20}
 
-curl -X POST localhost:8080/calculate -H 'Content-Type: application/json' \
-  -d '{"operation":"divide","operands":[1,0]}'
-# {"error":{"code":"division_by_zero","message":"cannot divide by zero"}}
+curl -X POST localhost:8080/evaluate -H 'Content-Type: application/json' \
+  -d '{"expression":"-2^2"}'
+# {"result":-4}
 
-curl -X POST localhost:8080/calculate -H 'Content-Type: application/json' \
-  -d '{"operation":"add","operands":[1]}'
-# {"error":{"code":"invalid_operand_count","message":"invalid number of operands: add expects 2, got 1"}}
+curl -X POST localhost:8080/evaluate -H 'Content-Type: application/json' \
+  -d '{"expression":"4 + × 2"}'
+# {"error":{"code":"unexpected_token","message":"unexpected \"×\"","position":4}}
+
+curl -X POST localhost:8080/evaluate -H 'Content-Type: application/json' \
+  -d '{"expression":"1/0"}'
+# {"error":{"code":"division_by_zero","message":"cannot divide by zero","position":1}}
 ```
 
-## Design decisions
+## Domain model
 
-### Backend
+The **expression** is the central concept on both sides, but each side does something different
+with it. The frontend only writes to it and erases from it. The backend parses and evaluates it.
 
-- **One endpoint, operation in the body.** `POST /calculate` takes the operation name and an
-  `operands` array. An array (rather than `a`/`b` fields) means unary operations like `sqrt` fit
-  the same contract, and new operations don't change the API shape.
-- **Domain separate from transport.** `internal/calculator` is pure Go with no HTTP; `internal/api`
-  only decodes, validates the request shape, and maps errors to status codes. The handler depends
-  on a small `Calculator` interface, which is how the 500 path is tested.
-- **Operation registry.** Each operation is a `Registry` entry with an arity and an apply function.
-  Operand counts are checked once, centrally, and every result goes through one NaN/Infinity guard.
-  Adding an operation is one new entry; the handler and the API contract stay the same.
-- **Sentinel errors mapped to stable codes.** Domain errors are `errors.Is`-comparable values; the
-  API layer translates them to `code` strings the frontend can rely on, and never leaks unexpected
-  error details.
-- **Strict input.** Unknown fields, trailing data and oversized bodies are rejected. JSON can't carry
-  NaN or Infinity, so operands are always finite.
-- **Standard library only.** Go 1.22's `net/http` routing (`"POST /calculate"`) covers method
-  matching, so no router dependency is needed. The server has timeouts and shuts down gracefully.
+```mermaid
+classDiagram
+    direction LR
 
-### Frontend
+    namespace Frontend {
+        class Source {
+            <<interface>>
+        }
+        class Keypad
+        class Keyboard
+        class Clipboard
+        class FrontendExpression["Expression"]
+        class Selection
+        class ExpressionClient
+    }
 
-- **Phone-calculator model, one backend call per operation.** Operations chain left to right
-  (`4,200 ÷ 12 + √144 = 362`) without operator precedence: when an operator follows a pending
-  operation, the frontend asks the backend for that result and carries it forward. This keeps the
-  backend a simple, stateless microservice.
-- **Pure reducer plus a thin hook.** `calculator/state.ts` is a pure reducer that owns number entry,
-  the pending operator and the expression line, so it's tested without React or a network.
-  `calculator/useCalculator.ts` decides when a backend call is needed and feeds the result back in.
-- **Injected API client.** `createCalculatorClient()` returns a `CalculateFn`; the hook and `App`
-  take it as a parameter, so tests use a fake instead of mocking `fetch` globally. The client turns
-  API, HTTP and network failures into one `CalculatorApiError` type.
-- **Input validation in the UI.** One decimal point per number, no leading zeros, at most 15 digits
-  (within float64 precision). The keypad is disabled while a request is in flight. Backend errors
-  appear in a banner, and the input is kept so it can be corrected.
-- **Display formatting.** Numbers are grouped (`4,200`); results are rounded to 10 decimal places to
-  hide floating-point noise (`0.1 + 0.2` shows `0.3`), and very large or small values use exponential
-  notation.
+    namespace Backend {
+        class BackendExpression["Expression (text)"]
+        class Parser
+        class SyntaxTree
+        class Operation {
+            <<interface>>
+        }
+        class NumberLiteral
+        class UnaryOperation
+        class BinaryOperation
+        class Error
+    }
+
+    Source <|.. Keypad
+    Source <|.. Keyboard
+    Source <|.. Clipboard
+    Source ..> FrontendExpression : insert / remove / select
+
+    FrontendExpression : -text string
+    FrontendExpression : -selection Selection
+    FrontendExpression : +insert(text)
+    FrontendExpression : +remove(direction)
+    FrontendExpression : +select(start, end)
+    FrontendExpression *-- Selection : caret
+
+    Keypad ..> ExpressionClient : evaluate on =
+    Keyboard ..> ExpressionClient : evaluate on Enter
+    ExpressionClient : +evaluate(expression) number
+    ExpressionClient ..> BackendExpression : POST /evaluate
+
+    BackendExpression --> Parser : parsed by
+    Parser : +Parse(text) SyntaxTree
+    Parser ..> SyntaxTree : produces
+    Parser ..> Error : raises
+
+    SyntaxTree : +Text string
+    SyntaxTree : +Root Operation
+    SyntaxTree : +Evaluate() number
+    SyntaxTree o-- Operation : root
+
+    Operation : +Evaluate() number
+    Operation <|.. NumberLiteral
+    Operation <|.. UnaryOperation
+    Operation <|.. BinaryOperation
+    UnaryOperation o-- Operation : operand
+    BinaryOperation o-- Operation : left, right
+
+    Error : +Code string
+    Error : +Message string
+    Error : +Position int
+```
+
+### Backend: [`internal/expression`](backend/internal/expression)
+
+- **The backend doesn't know about calculators.** It receives expression text and returns a value
+  or an error.
+- **Lexer, parser, tree.**
+  - `lexer.go` turns text into tokens and records each token's character position.
+  - `parser.go` is a recursive-descent parser. It has one function per precedence level, and its
+    grammar is documented at the top of the file.
+  - The parser builds a `SyntaxTree` of `Operation` nodes using the Composite pattern: a
+    `BinaryOperation`'s operands are themselves `Operation`s. So `4200 ÷ 12 + √144` becomes
+    `(+ (÷ 4200 12) (√ 144))`.
+  - Precedence and parentheses decide the tree's shape. Evaluation walks the tree from the leaves up.
+- **Operators are data.** `operators.go` declares each operator with its symbol and `Apply` function.
+  The precedence tables map tokens to operators. Adding an operator means one declaration plus its
+  place in the grammar.
+- **Errors carry a position.** Parsing errors point at the offending token. Evaluation errors, such
+  as division by zero, point at the operator that failed. Every result goes through a single
+  NaN/Infinity check.
+- **Thin HTTP layer.** `internal/api` decodes the request strictly, calls an `Evaluator` interface,
+  and maps `*expression.Error` to a 400 response with code, message and position. Anything else
+  becomes a 500 that doesn't leak details. It uses only the standard library: Go 1.22's
+  `"POST /evaluate"` route pattern handles method matching.
+
+### Frontend: [`src/`](frontend/src)
+
+- **[`Expression`](frontend/src/expression/Expression.ts)** is an immutable value: the text plus a
+  [`Selection`](frontend/src/expression/Selection.ts), which is a caret or a range. It has
+  `insert(text)`, `remove(direction)`, `select(start, end)` and `clear()`, and it never calculates.
+  `insert` replaces the selection, maps ASCII aliases (`*` → `×`) and drops characters an expression
+  can't contain, so pasted text is cleaned the same way as typed text.
+- **Sources** ([`src/sources/`](frontend/src/sources)) turn raw input into commands: `insert`,
+  `remove`, `select`, `clear` and `evaluate`.
+  - **Keypad:** each key is a command.
+  - **Keyboard:** keys become commands. Arrows, Home/End and Ctrl/Cmd shortcuts are left to the
+    browser.
+  - **Clipboard:** paste becomes an insert, and cut copies the selection and removes it. Browser
+    edits that arrive without those events, such as undo or autocorrect, are turned into the same
+    commands by diffing the text.
+- **Only `evaluate` reaches the backend.** [`useCalculator`](frontend/src/calculator/useCalculator.ts)
+  sends edit commands to a pure reducer, [`state.ts`](frontend/src/calculator/state.ts). Only `=` and
+  Enter call the API client.
+  - Changing the text clears the last result and error. Moving the caret keeps them.
+  - An error with a position moves the caret to it.
+- **The whole expression is in focus.** [`ExpressionInput`](frontend/src/components/ExpressionInput.tsx)
+  is one `<input>` whose value and caret follow the model.
+  - The browser draws the caret, so clicking or using the arrow keys places it naturally.
+  - `inputMode="none"` keeps phones from opening their own keyboard; the keypad is the input there.
+  - Keypad buttons don't take focus, so the caret stays where the user put it.
+- **Injected API client.** `App` and `useCalculator` take an `EvaluateFn`, so tests use a fake
+  instead of mocking `fetch` globally.
 
 ### Assumptions
 
-- **Percentage** is unary, `x% = x ÷ 100`, as on most phone calculators.
-- **The + key.** The mockup's keypad had no addition key, so the operator column is
-  `÷ × − + =`, one row taller than the mockup.
-- **`=` with nothing pending** does nothing (no "repeat last operation" behaviour).
-- **The ± key, digits, `.`, `⌫` and AC** only edit local input and make no API call.
-  Results can't be edited with `⌫`, only replaced.
+- **No ± key.** To negate a number, type a minus sign, as in `5 × -1`.
+- **Parentheses keys** take the place of ± in the keypad's top row: `AC ( ) % √ ^`. The mockup had
+  no + key either, so the operator column is `÷ × − + =`.
+- **Percentage** is `x ÷ 100` wherever it appears, so `200 + 10%` is `200.1`, not `220`.
+- **No implicit multiplication.** `2(3)` and `2√9` are errors, so input stays unambiguous.
+- **The expression stays after =**, muted, with the result below it. It stays editable, so the user
+  can fix it and press = again.
+- **The expression text has no thousands separators**, so the caret maps one-to-one onto characters.
+  Only the result is formatted (`4,200`), rounded to 10 decimal places, and shown in exponential
+  notation when very large or small.
 - **Logo.** The header uses a text wordmark and a CSS gradient shape, not an official logo file.
 
 ## Not included yet
