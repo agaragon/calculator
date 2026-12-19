@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/calculate': apiTarget,
+      '/evaluate': apiTarget,
     },
   },
   test: {
