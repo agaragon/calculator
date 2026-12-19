@@ -1,0 +1,12 @@
+# Render Blueprint: deploys the Dockerfile as one free web service. Render
+# sets PORT, which the Go server reads; the image serves both the API and the
+# frontend. Free instances sleep after 15 idle minutes, so the first request
+# after that takes about a minute.
+services:
+  - type: web
+    name: calculator
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true

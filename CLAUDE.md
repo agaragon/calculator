@@ -36,6 +36,9 @@ npm run dev                         # http://localhost:5173, proxies /evaluate t
 docker build -t sezzle-calculator . && docker run --rm -p 8080:8080 sezzle-calculator
 ```
 
+`render.yaml` deploys that same Docker image to Render's free plan, redeploying on every push to
+`main`.
+
 Before committing, run the backend and frontend checks above that cover what you touched: tests,
 `tsc -b` and oxlint must be clean.
 
