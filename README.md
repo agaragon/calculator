@@ -195,9 +195,8 @@ Current coverage:
 | Backend | `cmd/server` (routing tested; startup and shutdown not) | 29% |
 | Frontend | all of `src/` except `main.tsx` | 97.3% (99 tests) |
 
-The full reports are committed in [`docs/coverage/`](docs/coverage) because the challenge lists a
-coverage report as a deliverable. Committing generated reports isn't good practice, since they go
-stale as the code changes; normally they come from CI.
+The full reports are committed in [`docs/coverage/`](docs/coverage), as the challenge lists a
+coverage report as a deliverable.
 
 ## API
 
