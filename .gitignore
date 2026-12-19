@@ -1,0 +1,14 @@
+# Go
+backend/coverage.out
+backend/coverage.html
+backend/bin/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
