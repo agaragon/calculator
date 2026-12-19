@@ -6,6 +6,12 @@ import (
 	"testing"
 )
 
+// TestParseTreeShape checks that the parser builds the right tree: precedence,
+// associativity, unary minus, √, % and parentheses. The tree's shape decides the
+// order of operations, so it is checked directly rather than only through results.
+// Root.String() prints the tree in prefix notation: each "(op children...)" is one
+// node, so "(× 2 (^ 3 2))" means × has children 2 and (^ 3 2). Comparing strings
+// keeps cases on one line and ignores details like positions.
 func TestParseTreeShape(t *testing.T) {
 	tests := []struct {
 		name string
@@ -56,6 +62,10 @@ func TestParseTreeShape(t *testing.T) {
 	}
 }
 
+// TestEvaluate checks the numbers a whole expression produces, end to end:
+// parsing plus evaluation. Where TestParseTreeShape proves the grouping is right,
+// these cases prove each operator computes the right value, including the less
+// obvious rules such as -2^2 = -4 and right-associative powers (2^3^2 = 512).
 func TestEvaluate(t *testing.T) {
 	tests := []struct {
 		text string
@@ -89,6 +99,11 @@ func TestEvaluate(t *testing.T) {
 	}
 }
 
+// TestEvaluateErrors checks that every invalid expression fails with the right
+// error code and position. Codes are part of the API contract, and the frontend
+// moves the caret to the position, so both must be exact. Positions point at the
+// offending token for parsing errors and at the failing operator for evaluation
+// errors, even when that operator sits deep inside the tree.
 func TestEvaluateErrors(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -152,8 +167,11 @@ func TestEvaluateErrors(t *testing.T) {
 	}
 }
 
+// TestPositionsCountCharactersNotBytes guards against a subtle bug: Go strings are
+// UTF-8 bytes, and "×" and "÷" take two bytes each. Counting bytes would shift
+// every later position, and the frontend's caret would land in the wrong place.
+// Positions must be character (rune) indexes.
 func TestPositionsCountCharactersNotBytes(t *testing.T) {
-	// "×" and "÷" are multi-byte in UTF-8; positions must still be character indexes.
 	_, err := Evaluate("2 × 3 ÷ 0")
 
 	var exprErr *Error
@@ -162,6 +180,9 @@ func TestPositionsCountCharactersNotBytes(t *testing.T) {
 	}
 }
 
+// TestNegativeZeroIsNormalized checks that "-0" evaluates to 0, not -0. Floats
+// have a signed zero, and -0 == 0 is true, so the second check uses 1/got, which
+// is -Inf only for -0. Without this, a result could be shown as "-0".
 func TestNegativeZeroIsNormalized(t *testing.T) {
 	got, err := Evaluate("-0")
 	if err != nil {
