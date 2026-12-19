@@ -178,74 +178,83 @@ curl -X POST localhost:8080/evaluate -H 'Content-Type: application/json' \
 The **expression** is the central concept on both sides, but each side does something different
 with it. The frontend only writes to it and erases from it. The backend parses and evaluates it.
 
+**Frontend.** Every way of entering input is a `Source`. Each one edits the `Expression` through
+the same commands, and only `=` and Enter send it to the backend.
+
 ```mermaid
 classDiagram
-    direction LR
+    direction TB
 
-    namespace Frontend {
-        class Source {
-            <<interface>>
-        }
-        class Keypad
-        class Keyboard
-        class Clipboard
-        class History
-        class FrontendExpression["Expression"]
-        class Selection
-        class ExpressionClient
+    class Source {
+        <<interface>>
+    }
+    class Keypad
+    class Keyboard
+    class Clipboard
+    class History
+    class Expression {
+        -text string
+        -selection Selection
+        +insert(text)
+        +remove(direction)
+        +select(start, end)
+        +clear()
+    }
+    class Selection {
+        +start int
+        +end int
+    }
+    class ExpressionClient {
+        +evaluate(expression) number
     }
 
-    namespace Backend {
-        class BackendExpression["Expression (text)"]
-        class Parser
-        class SyntaxTree
-        class Operation {
-            <<interface>>
-        }
-        class NumberLiteral
-        class UnaryOperation
-        class BinaryOperation
-        class Error
+    Keypad ..|> Source
+    Keyboard ..|> Source
+    Clipboard ..|> Source
+    History ..|> Source
+    Source ..> Expression : insert / remove / select
+    Expression *-- Selection : caret
+    Expression ..> ExpressionClient : text sent on = or Enter
+```
+
+**Backend.** `ExpressionClient` posts the expression text to `POST /evaluate`. The backend parses it
+into a syntax tree of operations, which evaluates itself from the root down.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Expression["Expression (text)"]
+    class Parser {
+        +Parse(text) SyntaxTree
+    }
+    class SyntaxTree {
+        +Text string
+        +Root Operation
+        +Evaluate() number
+    }
+    class Operation {
+        <<interface>>
+        +Evaluate() number
+    }
+    class NumberLiteral
+    class UnaryOperation
+    class BinaryOperation
+    class Error {
+        +Code string
+        +Message string
+        +Position int
     }
 
-    Source <|.. Keypad
-    Source <|.. Keyboard
-    Source <|.. Clipboard
-    Source <|.. History
-    Source ..> FrontendExpression : insert / remove / select
-
-    FrontendExpression : -text string
-    FrontendExpression : -selection Selection
-    FrontendExpression : +insert(text)
-    FrontendExpression : +remove(direction)
-    FrontendExpression : +select(start, end)
-    FrontendExpression *-- Selection : caret
-
-    Keypad ..> ExpressionClient : evaluate on =
-    Keyboard ..> ExpressionClient : evaluate on Enter
-    ExpressionClient : +evaluate(expression) number
-    ExpressionClient ..> BackendExpression : POST /evaluate
-
-    BackendExpression --> Parser : parsed by
-    Parser : +Parse(text) SyntaxTree
+    Expression --> Parser : parsed by
     Parser ..> SyntaxTree : produces
     Parser ..> Error : raises
-
-    SyntaxTree : +Text string
-    SyntaxTree : +Root Operation
-    SyntaxTree : +Evaluate() number
     SyntaxTree o-- Operation : root
-
-    Operation : +Evaluate() number
     Operation <|.. NumberLiteral
     Operation <|.. UnaryOperation
     Operation <|.. BinaryOperation
     UnaryOperation o-- Operation : operand
     BinaryOperation o-- Operation : left, right
-
-    Error : +Code string
-    Error : +Message string
-    Error : +Position int
 ```
 
 ### Backend: [`internal/expression`](backend/internal/expression)

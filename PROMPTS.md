@@ -158,3 +158,8 @@ I chose a public repository named `calculator`.
 ## 13. Notes for future agents
 
 > Add a CLAUDE.md file to it to help future agents make changes to this project.
+
+## 14. Vertical diagrams
+
+> In the domain model you added diagrams, which is good, however they got quite hard to see
+> horizontally. Write it vertically, so that the user can view it better on github's visualization.
