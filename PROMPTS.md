@@ -147,3 +147,14 @@ server serve them alongside the API.
 > * the multi-stage `Dockerfile` and a `.dockerignore`
 > * the optional static serving in `main.go`, with a test
 > * a "Run with Docker" section at the top of the README
+
+## 11. Publishing
+
+> now, I installed the gh tool, can you create a repository for me on github and push this project
+> to it?
+
+I chose a public repository named `calculator`.
+
+## 12. Notes for future agents
+
+> Add a CLAUDE.md file to it to help future agents make changes to this project.
