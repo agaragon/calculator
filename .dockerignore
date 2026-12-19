@@ -1,0 +1,7 @@
+.git
+**/node_modules
+frontend/dist
+frontend/coverage
+backend/coverage.*
+backend/bin
+*.md

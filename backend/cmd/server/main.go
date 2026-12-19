@@ -1,4 +1,6 @@
-// Command server runs the expression evaluation REST API.
+// Command server runs the expression evaluation REST API. When STATIC_DIR is
+// set, it also serves the built frontend from that directory, so one process
+// runs the whole app (this is how the Docker image runs it).
 package main
 
 import (
@@ -23,7 +25,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           api.NewHandler(api.EvaluatorFunc(expression.Evaluate)),
+		Handler:           newHandler(os.Getenv("STATIC_DIR")),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -34,7 +36,7 @@ func main() {
 	defer stop()
 
 	go func() {
-		slog.Info("API listening", "addr", srv.Addr)
+		slog.Info("listening", "addr", srv.Addr, "static_dir", os.Getenv("STATIC_DIR"))
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server failed", "err", err)
 			os.Exit(1)
@@ -48,4 +50,17 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		slog.Error("shutdown failed", "err", err)
 	}
+}
+
+// newHandler returns the API alone, or, when staticDir is set, the API at
+// /evaluate and the files in staticDir everywhere else.
+func newHandler(staticDir string) http.Handler {
+	apiHandler := api.NewHandler(api.EvaluatorFunc(expression.Evaluate))
+	if staticDir == "" {
+		return apiHandler
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/evaluate", apiHandler)
+	mux.Handle("/", http.FileServer(http.Dir(staticDir)))
+	return mux
 }

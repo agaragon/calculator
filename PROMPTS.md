@@ -127,3 +127,23 @@ itself, such as undo). I decided to leave it until I can reproduce it again.
 > is returning 'Result is not a finite number', which is technically wrong. Is there a way we could
 > return another error that would express that the result is an extremely large number that we
 > can't calculate?
+
+## 11. Docker
+
+> Ok, this version is good. Now, lets focus on making the setup easy. I thing docker is a must have.
+> The one think I am not that sure, is whether we should also run the frontend inside docker, and if
+> we should run it in the same container. What are your thoughts on that:
+
+Claude recommended one image with one process: build the frontend to static files and have the Go
+server serve them alongside the API.
+
+> regarding this:
+>
+> * the optional static serving in `main.go`, with a test
+>
+> Your idea is to build the application and then make the file be served by the go application, is
+> that it? This sounds good. Implement this:
+>
+> * the multi-stage `Dockerfile` and a `.dockerignore`
+> * the optional static serving in `main.go`, with a test
+> * a "Run with Docker" section at the top of the README

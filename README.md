@@ -14,7 +14,28 @@ sezzle-calculator/
 └── PROMPTS.md  prompts used with the AI assistant
 ```
 
-## Prerequisites
+## Run with Docker
+
+The quickest way to try the app. Only Docker is needed:
+
+```bash
+docker build -t sezzle-calculator .
+docker run --rm -p 8080:8080 sezzle-calculator
+```
+
+Then open http://localhost:8080.
+
+The [`Dockerfile`](Dockerfile) builds in three stages:
+1. Node builds the frontend into static files.
+2. Go builds the backend into a static binary.
+3. The final image holds only that binary and those files, on `distroless/static` as a non-root
+   user (about 8 MB).
+
+There is one container and one process: the Go server answers `/evaluate` and serves the frontend
+from `STATIC_DIR` for every other path. The page and the API share an origin, so there's no CORS
+or proxy to configure.
+
+## Prerequisites (local development)
 
 - Go 1.22 or newer
 - Node.js 20 or newer, with npm
@@ -23,7 +44,8 @@ sezzle-calculator/
 
 Start the backend and the frontend in two terminals.
 
-**Backend** (listens on `:8080`; set `PORT` to change it):
+**Backend** (listens on `:8080`; set `PORT` to change it). Without `STATIC_DIR` it serves only the
+API:
 
 ```bash
 cd backend
@@ -67,7 +89,7 @@ Current coverage:
 |---|---|---|
 | Backend | `internal/expression` (lexer, parser, evaluation) | 100% |
 | Backend | `internal/api` | 97.1% |
-| Backend | `cmd/server` (wiring only, untested) | 0% |
+| Backend | `cmd/server` (routing tested; startup and shutdown not) | 29% |
 | Frontend | all of `src/` except `main.tsx` | 97.6% (94 tests) |
 
 ## API
@@ -296,6 +318,9 @@ classDiagram
   significant digits, which drops floating-point noise (`0.1 + 0.2` gives `0.3`).
 - **Logo.** The header uses a text wordmark and a CSS gradient shape, not an official logo file.
 
-## Not included yet
+## Design note: why one container
 
-A Dockerfile for running both services together is planned but not part of this version.
+Built, the frontend is just static files, so it needs no server of its own. Serving them from the
+Go binary keeps setup to one command and one process, with no CORS. To deploy and scale the two
+independently, for example behind a CDN, the same `dist/` could move to its own nginx container
+with a reverse proxy to the API. For this assignment that adds configuration without a benefit.
